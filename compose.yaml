@@ -1,0 +1,14 @@
+# Base de datos solo para desarrollo en este PC.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: web_personal
+      POSTGRES_USER: dev
+      POSTGRES_PASSWORD: solo_local
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - datos:/var/lib/postgresql/data
+volumes:
+  datos:
