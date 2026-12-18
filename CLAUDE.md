@@ -12,10 +12,11 @@ Spring Boot, Java 21, Gradle, PostgreSQL, HTML/CSS/JS servido por Spring.
 
 ## Reglas
 - Trabaja un solo módulo a la vez, según el orden de `docs/VISION.md`.
-- No programes si la especificación del módulo tiene COMPLETAR. Dile a JuanJo qué falta.
-- Los tests de `src/test/` los escribe JuanJo.
+- Antes de programar un módulo, completa su especificación en `docs/specs/` y espera la aprobación de JuanJo.
+- Las reglas de negocio las decide JuanJo. Si falta una, pregunta. No la inventes.
+- Escribe tests para cada regla y corre `./gradlew test` antes de decir que terminaste.
 - Toda consulta filtra por el usuario que inició sesión. Nunca aceptes el id del usuario desde el navegador.
 - El repo y la demo son públicos: solo datos inventados. Claves en variables de entorno.
 - No uses alert, confirm ni prompt del navegador.
 - Guarda las fechas según la hora de Colombia (America/Bogota).
-- Si falta una regla de negocio, pregunta. No la inventes.
+- Al terminar cada tarea, explica en 3 a 5 frases qué hiciste y por qué.

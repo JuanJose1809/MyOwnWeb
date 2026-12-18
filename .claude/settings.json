@@ -1,20 +1,7 @@
 {
-  "outputStyle": "Learning",
+  "outputStyle": "Explanatory",
   "permissions": {
     "deny": ["Read(**/.env)"],
     "ask": ["Bash(git commit *)", "Bash(git push *)"]
-  },
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Edit|Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/proteger-tests.py"
-          }
-        ]
-      }
-    ]
   }
 }
