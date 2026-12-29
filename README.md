@@ -2,6 +2,8 @@
 
 Página personal para registrar gym, hábitos, pendientes y finanzas. También es mi portafolio.
 
+**En vivo:** https://myownweb.onrender.com (la primera visita puede tardar un minuto o más, mientras el servidor gratuito despierta). "Ver demo" entra con datos inventados, sin crear cuenta.
+
 ## Estado
 | Parte | Estado |
 |---|---|
