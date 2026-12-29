@@ -20,7 +20,16 @@ const formatoMoneda = new Intl.NumberFormat('es-CO', {
     maximumFractionDigits: 0,
 });
 
+const CLAVE_MONTOS_OCULTOS = 'finanzas-montos-ocultos';
+
+/** Se recuerda en este navegador: si quedaron ocultos, al volver a entrar siguen ocultos. */
+let montosOcultos = localStorage.getItem(CLAVE_MONTOS_OCULTOS) === '1';
+
+/** Todo monto que se muestre en la página pasa por aquí, para que el botón los oculte todos. */
 function plata(valor) {
+    if (montosOcultos) {
+        return '$\u00a0••••••'; // siempre igual de largo, para no dar pistas de la cantidad
+    }
     return formatoMoneda.format(valor || 0);
 }
 
@@ -95,11 +104,11 @@ document.addEventListener('keydown', (evento) => {
 function renderizarSituacion() {
     const actual = el('calculo-actual');
     actual.textContent = plata(estado.calculoActual);
-    actual.classList.toggle('negativa', estado.calculoActual < 0);
+    actual.classList.toggle('negativa', !montosOcultos && estado.calculoActual < 0);
 
     const total = el('calculo-total');
     total.textContent = plata(estado.calculoTotal);
-    total.classList.toggle('negativa', estado.calculoTotal < 0);
+    total.classList.toggle('negativa', !montosOcultos && estado.calculoTotal < 0);
 
     const desglose = el('desglose');
     desglose.innerHTML = '';
@@ -535,5 +544,21 @@ function renderizarTodo() {
     renderizarSituacion();
     renderizarFondos();
 }
+
+// --- ocultar montos ------------------------------------------------------
+
+function renderizarBotonMontos() {
+    el('boton-montos').textContent = montosOcultos ? 'Mostrar montos' : 'Ocultar montos';
+    el('boton-montos').hidden = false;
+}
+
+el('boton-montos').addEventListener('click', () => {
+    montosOcultos = !montosOcultos;
+    localStorage.setItem(CLAVE_MONTOS_OCULTOS, montosOcultos ? '1' : '0');
+    renderizarBotonMontos();
+    renderizarTodo();
+});
+
+renderizarBotonMontos();
 
 Almacen.cargar(recargar);

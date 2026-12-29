@@ -31,6 +31,8 @@ Relaciones: un Fondo tiene muchos Movimientos. Una Deuda tiene muchas Personas. 
 14. Al crear una deuda hay una opción para incluirse uno mismo en el reparto.
 15. Si JuanJo se incluye, la cuenta se divide entre todos los participantes, él incluido, pero solo se cobra la parte de los demás. Su propia parte queda como gasto suyo.
 16. Situación actual muestra dos cifras: Cálculo actual y Cálculo total.
+17. Un botón oculta los montos, para mostrar la pantalla sin revelar el dinero, y los vuelve a mostrar.
+18. Se pueden importar los movimientos desde un extracto del banco, revisándolos antes de guardarlos. Falta programarlo: ver "Importar extractos".
 
 ## Propuesto por Claude, falta tu aprobación
 - Cálculo actual = Cuenta + Ahorro + Inversiones − Gastos acumulados. Las deudas por cobrar quedan fuera.
@@ -42,6 +44,35 @@ Relaciones: un Fondo tiene muchos Movimientos. Una Deuda tiene muchas Personas. 
 - La parte propia de una deuda compartida **no** se resta de ningún fondo de gastos: solo se muestra como información.
 - Situación actual incluye un resumen por tipo, con cada fondo y su total.
 - Los fondos y las deudas se pueden eliminar; la X aparece al pasar el cursor por encima.
+- Ocultar montos tapa todas las cifras de Finanzas con `$ ••••••`, siempre del mismo largo, y quita el rojo de los totales negativos. Los nombres, los conceptos, las fechas y si algo entró o salió se siguen viendo.
+- La elección se recuerda en el navegador: si quedaron ocultos, siguen ocultos al volver a entrar.
+- Ocultar es solo visual: protege de quien mira la pantalla, no de quien use la sesión abierta. Lo que se escribe en una ventana para crear algo sí se ve.
+
+## Importar extractos (propuesta, falta tu aprobación)
+Pasos:
+1. En un fondo se pulsa "Importar" y se elige el archivo del banco.
+2. El servidor lo lee y devuelve la lista. En este paso no guarda nada.
+3. Se revisa: cada movimiento muestra fecha, concepto, monto y si entra o sale, con una casilla para incluirlo. El concepto se puede corregir.
+4. Las filas que no se pudieron leer se muestran aparte con su número de línea. Nunca se omiten en silencio.
+5. Antes de guardar se ve el saldo actual y cómo quedaría.
+6. Al guardar entran todos los marcados o ninguno.
+
+Repetidos:
+- Se compara contra los movimientos del mismo fondo: igual fecha, monto y dirección es "Repetido" y sale desmarcado. El concepto no cuenta, porque el banco lo escribe distinto a como se anota a mano.
+- Se comparan por cantidad: si el archivo trae dos pasajes iguales el mismo día y el fondo ya tiene uno, uno sale repetido y el otro nuevo.
+- Igual monto y dirección con uno o dos días de diferencia es "Parecido": sale marcado y con aviso, porque el banco puede registrar la compra después.
+- JuanJo siempre puede marcar o desmarcar. La página avisa, no decide.
+
+Privacidad y límites:
+- El archivo se lee en memoria y no se guarda. Tampoco se copian a la base ni a los registros el número de cuenta ni otras columnas.
+- Máximo 1 MB y 1.000 movimientos por archivo. Primero CSV; PDF no, porque leerlo mal cambia cifras sin que se note.
+- En un fondo de Gastos se invierte: una compra con la tarjeta aumenta lo acumulado y un pago lo abona.
+- Los ejemplos y los tests usan solo datos inventados.
+- No necesita cambiar las tablas.
+
+Por decidir:
+- El saldo inicial de un fondo ya incluye lo que pasó antes de crearlo. Importar movimientos anteriores los contaría dos veces. Propuesta: al importar se escribe el saldo que muestra el banco y la página ajusta la cantidad inicial para que cuadre.
+- De qué banco es el archivo y qué columnas trae.
 
 ## Preguntas abiertas
 - Cuando alguien paga su parte, ¿esa plata debería entrar a algún fondo? ¿A cuál, o habría que elegirlo en el momento?
@@ -72,3 +103,4 @@ Todos usan el usuario de la sesión.
 3. Dada una deuda de 120.000 con tres personas e incluyéndose JuanJo, cuando se mira la deuda, entonces cada parte es de 30.000, lo que falta por cobrar es 90.000 y la parte de JuanJo de 30.000 se muestra aparte como gasto suyo.
 4. Dada esa deuda, cuando se marca que una persona pagó, entonces falta por cobrar 60.000 y ningún fondo cambia.
 5. Dado un fondo de Ana, cuando Beto intenta verlo, moverlo o eliminarlo, entonces recibe 404 y nada cambia.
+6. Dados fondos y deudas con montos, cuando se pulsa "Ocultar montos", entonces no queda ninguna cifra de dinero visible en Situación actual ni en Movimientos; al recargar siguen ocultas y al pulsar "Mostrar montos" vuelven.
