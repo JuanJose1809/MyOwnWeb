@@ -1,6 +1,6 @@
 # Especificación: WhatsApp
 
-Estado: aprobada por JuanJo el 29 de diciembre de 2026, con el número de prueba de Meta. Programado: la conversación, conectar la cuenta y gym. Pendientes, hábitos y finanzas aparecen en el menú cuando guarden en la base de datos.
+Estado: aprobada por JuanJo el 29 de diciembre de 2026, con el número de prueba de Meta. Programados los cuatro apartados. Falta probarlo con WhatsApp real.
 
 ## Objetivo
 Registrar y consultar gym, pendientes, hábitos y finanzas desde WhatsApp durante el día, respondiendo con números. Lo que se registra por el bot aparece en la web, porque usan la misma base de datos.
@@ -31,6 +31,7 @@ Registrar y consultar gym, pendientes, hábitos y finanzas desde WhatsApp durant
 15. Pendientes: ver los de hoy y los próximos 7 días, agregar con fecha, agregar a una lista y tachar.
 16. Hábitos: ver los de hoy y marcarlos ✓ o ✗. También los semanales y mensuales.
 17. Finanzas: ver el resumen y registrar un movimiento en un fondo.
+    - Detalles que definió Claude al programar: la semana 1 son los días 1 a 7 del mes, y la 5 son los días 29 en adelante. Una fecha sin año es la próxima vez que llegue ese día. Para tachar con fecha también aparecen los vencidos. Tachar un pendiente sin fecha usa el mes en que el servidor recibe el mensaje.
 18. Crear fondos, deudas y hábitos, y ver historiales, se hace solo en la web.
 
 ### Registrar un número
@@ -133,7 +134,9 @@ Tú:  2
 Bot: ¿Cuánto y en qué? Por ejemplo: 25000 almuerzo
 Tú:  25.000 almuerzo
 Bot: Sale $25.000 de Cuenta principal: almuerzo.
-     1. Guardar  2. Cancelar
+     1. Guardar
+     2. Cancelar
+     0. Volver
 Tú:  1
 Bot: Guardado. Saldo: $1.175.000.
 ```
@@ -167,6 +170,7 @@ En un fondo de Gastos, el bot pregunta "1. Aumenta la deuda, 2. Abono", para no 
 - Peso no numérico o negativo: "Escribe solo pesos de 0 o más, por ejemplo: 135 135 140". No guarda ninguna serie, ni siquiera las válidas.
 - Opción que no existe: "Elige un número de la lista."
 - Fecha inválida: "No entendí la fecha. Ejemplo: 15/01".
+- Monto que no se entiende (`25,000`, `2.50`): "Escribe primero el monto y después el concepto, por ejemplo: 25000 almuerzo". Los miles van con punto y los centavos con coma.
 - Falla del servidor: "No pude guardarlo. Intenta de nuevo."
 
 ## Casos de prueba
@@ -179,6 +183,8 @@ En un fondo de Gastos, el bot pregunta "1. Aumenta la deuda, 2. Abono", para no 
 7. Dado un código vencido o ya usado, cuando se envía, entonces no conecta ninguna cuenta.
 8. Dadas tres series recién guardadas, cuando escribe `deshacer`, entonces se borran esas tres y no las anteriores.
 9. Dado un movimiento sin confirmar, cuando responde 2, entonces el saldo no cambia.
+10. Dada la lista de hábitos vista a las 11:55 p. m., cuando responde a las 12:05 a. m., entonces marca el día que vio.
+11. Dada una lista que cambió en la web después de verla, cuando elige un número, entonces vale el que se mostró.
 
 ## Costos y límites
 Consultado el 29 de diciembre de 2026.
@@ -201,7 +207,3 @@ Cuando la web esté publicada:
 7. Publicar la app. Hay reportes de que sin publicar solo llegan mensajes de prueba del panel, y de que pide una página de privacidad. No lo pude confirmar en la documentación de Meta; si la pide, la página la hace Claude.
 
 Los nombres de los menús pueden cambiar. [Guía oficial](https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started)
-
-## Orden de construcción
-1. Motor de menús, conexión de cuentas, firma y gym.
-2. Pendientes, hábitos y finanzas, cuando guarden en la base de datos.

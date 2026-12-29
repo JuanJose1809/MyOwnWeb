@@ -78,7 +78,7 @@ class GymBot implements ApartadoBot {
     }
 
     @Override
-    public Pantalla mostrar(Estado estado) {
+    public Pantalla mostrar(Estado estado, LocalDate hoy) {
         return switch (estado.paso()) {
             case EJERCICIO -> mostrarEjercicios(estado);
             case NUEVO -> new Pantalla("¿Cómo se llama el ejercicio?\n0. Volver", estado);

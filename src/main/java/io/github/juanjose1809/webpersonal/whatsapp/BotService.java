@@ -15,6 +15,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
@@ -99,6 +100,7 @@ class BotService {
 
     private String conversar(ConexionWhatsapp conexion, MensajeEntrante mensaje) {
         Instant ahora = mensaje.enviadoEn();
+        LocalDate hoy = ahora.atZone(ZONA_COLOMBIA).toLocalDate();
         String texto = mensaje.texto().strip();
         String orden = Textos.normalizar(texto);
         boolean vencida = Duration.between(conexion.getUltimoMensaje(), ahora).compareTo(PAUSA_MAXIMA) > 0;
@@ -118,13 +120,13 @@ class BotService {
             resultado = Resultado.seguir(apartado(estado.apartado()).volver(estado));
         } else {
             ApartadoBot apartado = apartado(estado.apartado());
-            resultado = apartado.responder(estado, texto, ahora.atZone(ZONA_COLOMBIA).toLocalDate());
+            resultado = apartado.responder(estado, texto, hoy);
             if (resultado.deshacer() != null) {
                 deshacer = apartado.clave() + " " + resultado.deshacer();
             }
         }
 
-        Pantalla pantalla = mostrar(resultado.siguiente());
+        Pantalla pantalla = mostrar(resultado.siguiente(), hoy);
         conexion.actualizar(pantalla.estado().paso(), json.writeValueAsString(pantalla.estado().datos()), deshacer, ahora);
         return resultado.aviso() == null ? pantalla.texto() : resultado.aviso() + "\n\n" + pantalla.texto();
     }
@@ -147,8 +149,8 @@ class BotService {
         return apartado(partes[0]).deshacer(partes[1]);
     }
 
-    private Pantalla mostrar(Estado estado) {
-        return estado.paso().equals(Estado.MENU.paso()) ? menu() : apartado(estado.apartado()).mostrar(estado);
+    private Pantalla mostrar(Estado estado, LocalDate hoy) {
+        return estado.paso().equals(Estado.MENU.paso()) ? menu() : apartado(estado.apartado()).mostrar(estado, hoy);
     }
 
     private Pantalla menu() {
