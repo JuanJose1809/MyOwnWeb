@@ -29,13 +29,14 @@ class DemoHabitos implements DatosDemo {
         hoja.setNotas("Notas de ejemplo: este mes la meta es leer más.");
         hojaRepository.save(hoja);
         diario(hoja, "Tomar agua", 25, hoy.getDayOfMonth(), 6);
-        diario(hoja, "Leer 20 minutos", 20, hoy.getDayOfMonth(), 3);
-        diario(hoja, "Caminar", 15, hoy.getDayOfMonth(), 2);
+        // Estos dos quedan sin marcar hoy, para que Inicio tenga algo que mostrar.
+        diario(hoja, "Leer 20 minutos", 20, hoy.getDayOfMonth() - 1, 3);
+        diario(hoja, "Caminar", 15, hoy.getDayOfMonth() - 1, 2);
         cumplido(hoja, TipoHabito.SEMANAL, "Limpiar la casa");
         cumplido(hoja, TipoHabito.MENSUAL, "Revisar el presupuesto");
     }
 
-    /** Marca los días que ya pasaron; falla uno de cada cadaCuantos. */
+    /** Marca del día 1 a hastaElDia; falla uno de cada cadaCuantos. */
     private void diario(HojaDelMes hoja, String nombre, int meta, int hastaElDia, int cadaCuantos) {
         Habito habito = new Habito(hoja, TipoHabito.DIARIO, nombre, meta);
         for (int dia = 1; dia <= hastaElDia; dia++) {

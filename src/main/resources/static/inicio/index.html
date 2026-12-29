@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Inicio</title>
+    <link rel="stylesheet" href="/base.css">
+    <link rel="stylesheet" href="/menu/menu.css">
+    <link rel="stylesheet" href="/pendientes/pendientes.css">
+    <link rel="stylesheet" href="/habitos/habitos.css">
+    <link rel="stylesheet" href="/inicio/inicio.css">
+</head>
+<body>
+<button type="button" id="boton-toggle-menu" class="boton-toggle-menu" aria-label="Plegar o desplegar el menú">☰</button>
+<aside class="barra-lateral">
+    <div class="barra-lateral-logo">JJ</div>
+    <nav class="barra-lateral-nav">
+        <a href="/inicio/index.html" class="item-menu activo">Inicio</a>
+        <a href="/pendientes/index.html" class="item-menu">Pendientes</a>
+        <a href="/habitos/index.html" class="item-menu">Hábitos</a>
+        <a href="/finanzas/index.html" class="item-menu">Finanzas <small>próximamente</small></a>
+        <a href="/gym/index.html" class="item-menu">Gym</a>
+        <a href="/whatsapp/index.html" class="item-menu">WhatsApp</a>
+    </nav>
+    <button type="button" id="boton-logout" class="boton-logout">Cerrar sesión</button>
+</aside>
+
+<header>
+    <h1>Inicio</h1>
+    <span id="fecha-hoy" class="inicio-fecha"></span>
+</header>
+
+<main>
+    <div class="panel-inicio" id="panel-inicio" hidden>
+        <section class="inicio-pendientes">
+            <div class="inicio-titulo">
+                <h2>Pendientes cercanos</h2>
+                <a href="/pendientes/calendario.html">Ver calendario</a>
+            </div>
+            <div id="lista-pendientes"></div>
+        </section>
+        <section class="inicio-habitos">
+            <div class="inicio-titulo">
+                <h2>Hábitos por marcar hoy</h2>
+                <a href="/habitos/index.html">Ver hábitos</a>
+            </div>
+            <div class="lista-items" id="lista-habitos"></div>
+        </section>
+        <section class="inicio-pagos">
+            <div class="inicio-titulo">
+                <h2>Próximos pagos</h2>
+                <a href="/pendientes/index.html">Ver compras</a>
+            </div>
+            <div class="lista-items" id="lista-pagos"></div>
+            <p class="inicio-total" id="total-pagos"></p>
+        </section>
+    </div>
+</main>
+
+<script src="/auth/csrf.js"></script>
+<script src="/menu/menu.js"></script>
+<script src="/almacen/almacen.js" data-scripts="/inicio/inicio.js"></script>
+</body>
+</html>

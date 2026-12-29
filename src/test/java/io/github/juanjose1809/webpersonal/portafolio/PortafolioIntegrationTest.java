@@ -96,7 +96,7 @@ class PortafolioIntegrationTest {
     @ValueSource(strings = {
             "/gym/index.html", "/gym/historial.html",
             "/pendientes/index.html", "/pendientes/calendario.html",
-            "/habitos/index.html", "/finanzas/index.html"})
+            "/habitos/index.html", "/finanzas/index.html", "/inicio/index.html"})
     void lasPaginasPrivadasMandanAlLogin(String ruta) throws Exception {
         mockMvc.perform(get(ruta))
                 .andExpect(status().is3xxRedirection())
