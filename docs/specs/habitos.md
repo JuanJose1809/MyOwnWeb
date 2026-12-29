@@ -1,7 +1,7 @@
 # Especificación: hábitos
 
 ## Estado
-Hoy es una maqueta: todo se guarda en el navegador (localStorage), no en la base de datos ni por usuario. Por eso no hay endpoints todavía. Las reglas de abajo son las que ya funcionan en la maqueta.
+Funciona y guarda en PostgreSQL, por usuario. Las reglas viven en `HabitoService`; la página solo las muestra.
 
 ## Objetivo
 Pasar a la web el habit tracker de papel de JuanJo: una hoja por mes, con una fila por hábito y una columna por día, más los hábitos semanales, los mensuales y las notas del mes.
@@ -44,15 +44,25 @@ Relaciones: cada hábito pertenece a una hoja del mes. Cada marca pertenece a un
 - ¿Los ✗ deberían servir para algo más, por ejemplo marcar una racha rota o contarse aparte? Hoy solo se ven.
 - ¿Las notas son de cada mes por separado, como están ahora, o deberían acumularse?
 - ¿Los hábitos semanales y mensuales también llevan meta, como los diarios?
-- ¿Los datos deben pasar a la base de datos y quedar por usuario? Hoy viven en el navegador: si limpias la caché se pierden, no se ven desde el celular, y alguien que entre con la cuenta demo en el mismo navegador vería tus datos reales.
 
 ## Endpoints
-Ninguno todavía: la maqueta guarda en el navegador. Cuando pase al servidor hay que definirlos, siguiendo la regla de CLAUDE.md de que toda consulta filtra por el usuario de la sesión y nunca se acepta el id del usuario desde el navegador.
+Todos usan el usuario de la sesión. `{mes}` va como `2026-12`.
+- `GET /api/habitos/meses/{mes}`: la hoja del mes. Si todavía no existe, responde `guardada: false` y los hábitos con los que empezaría, sin crear nada.
+- `POST /api/habitos/meses/{mes}`: abre la hoja; si no existe, la crea copiando el mes anterior más reciente.
+- `PUT /api/habitos/meses/{mes}/notas`: `{ notas }`.
+- `POST /api/habitos/meses/{mes}/habitos`: `{ tipo, nombre, meta }`, con tipo `DIARIO`, `SEMANAL` o `MENSUAL`. La meta solo cuenta en los diarios.
+- `PUT /api/habitos/{id}/marcas/{casilla}`: `{ estado }`, con `VACIO`, `CUMPLIDO` o `NO_CUMPLIDO`. La casilla es el día del mes, la semana (1 a 5) o 1 si es mensual.
+- `PUT /api/habitos/{id}/nombre` y `PUT /api/habitos/{id}/meta`.
+- `DELETE /api/habitos/{id}`: elimina el hábito y sus marcas de ese mes.
 
 ## Errores
-Sin backend no hay respuestas de error. En la maqueta, agregar un hábito sin nombre simplemente no hace nada.
+- No existe o es de otra cuenta → 404 "Hábito no encontrado."
+- Nombre vacío o de más de 500 caracteres, notas de más de 10.000 (límites técnicos), o meta negativa → 400 con el motivo.
+- Casilla que no existe, por ejemplo el día 29 en un febrero de 28 → 400 "Esa casilla no existe en este mes."
 
 ## Casos de prueba
 1. Dada una casilla vacía, cuando se le hace clic tres veces, entonces pasa por ✓, luego ✗, y vuelve a vacío.
 2. Dado un hábito con cuatro días en ✓ y dos en ✗, cuando se mira su fila, entonces la suma muestra 4 y la meta muestra el número que escribió JuanJo.
 3. Dado un hábito con marcas en diciembre, cuando se pasa a enero y se vuelve a diciembre, entonces diciembre conserva sus marcas y enero las tiene en blanco.
+4. Dado un hábito en diciembre, cuando se agrega otro en enero sin haberlo abierto, entonces enero tiene los dos.
+5. Dado un hábito de Ana, cuando Beto intenta verlo, marcarlo o eliminarlo, entonces recibe 404 y nada cambia.

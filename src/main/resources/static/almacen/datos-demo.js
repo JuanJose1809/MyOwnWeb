@@ -12,40 +12,17 @@ const DatosDemo = (function () {
     const fechaIso = (fecha) => `${mesIso(fecha)}-${dosCifras(fecha.getDate())}`;
     const enDias = (dias) => fechaIso(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + dias));
 
-    const mes = mesIso(hoy);
-
     let consecutivo = 0;
     const id = () => {
         consecutivo += 1;
         return `demo-${consecutivo}`;
     };
 
-    /** Marca los días ya pasados del mes; falla uno de cada `cadaCuantos`. */
-    function marcasHastaHoy(cadaCuantos) {
-        const marcas = {};
-        for (let dia = 1; dia <= hoy.getDate(); dia += 1) {
-            marcas[dia] = dia % cadaCuantos === 0 ? 'equis' : 'check';
-        }
-        return marcas;
-    }
-
     const movimiento = (dias, concepto, monto, direccion) => ({
         id: id(), fecha: enDias(dias), concepto, monto, direccion,
     });
 
     return {
-        habitos: {
-            [mes]: {
-                daily: [
-                    { id: id(), nombre: 'Tomar agua', meta: 25, marcas: marcasHastaHoy(6) },
-                    { id: id(), nombre: 'Leer 20 minutos', meta: 20, marcas: marcasHastaHoy(3) },
-                    { id: id(), nombre: 'Caminar', meta: 15, marcas: marcasHastaHoy(2) },
-                ],
-                semanal: [{ id: id(), nombre: 'Limpiar la casa', marcas: { 0: 'check' } }],
-                mensual: [{ id: id(), nombre: 'Revisar el presupuesto', marcas: { 0: 'check' } }],
-                notas: 'Notas de ejemplo: este mes la meta es leer más.',
-            },
-        },
         finanzas: {
             fondos: [
                 {
