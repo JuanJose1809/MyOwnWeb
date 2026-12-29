@@ -16,10 +16,12 @@ interface ApartadoBot {
 
     Estado inicio();
 
-    /** Texto del paso. Se llama al llegar a él y al repetir la pregunta. */
-    Pantalla mostrar(Estado estado);
+    /**
+     * Texto del paso. Se llama al llegar a él y al repetir la pregunta. hoy es
+     * siempre el día en Colombia en que se escribió el mensaje.
+     */
+    Pantalla mostrar(Estado estado, LocalDate hoy);
 
-    /** hoy es el día en Colombia en que se escribió el mensaje. */
     Resultado responder(Estado estado, String texto, LocalDate hoy);
 
     /** A dónde lleva el 0. */
