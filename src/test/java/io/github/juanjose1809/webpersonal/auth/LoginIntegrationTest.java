@@ -121,17 +121,17 @@ class LoginIntegrationTest {
         mockMvc.perform(get("/almacen/almacen.js")).andExpect(redirectedUrl("/auth/login.html"));
     }
 
-    // Regla 18: después de entrar se llega al calendario de Pendientes.
+    // Regla 18: después de entrar se llega a Inicio.
 
     @Test
-    void despuesDeEntrarSeLlegaAlCalendarioDePendientes() throws Exception {
+    void despuesDeEntrarSeLlegaAInicio() throws Exception {
         for (String guion : new String[]{"/auth/login.js", "/auth/registro.js"}) {
             assertThat(leerPublico(guion))
-                    .contains("window.location.href = '/pendientes/calendario.html'")
+                    .contains("window.location.href = '/inicio/index.html'")
                     .doesNotContain("/gym/");
         }
         assertThat(leerPublico("/portafolio/index.html"))
-                .contains("<a href=\"/pendientes/calendario.html\" class=\"entrar\">");
+                .contains("<a href=\"/inicio/index.html\" class=\"entrar\">");
     }
 
     private String leerPublico(String ruta) throws Exception {

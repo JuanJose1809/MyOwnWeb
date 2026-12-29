@@ -28,7 +28,7 @@ Que cada persona (hasta unas 5, sin límite técnico) tenga su propia cuenta y v
 17. Lo que quedó en el navegador de antes no se borra ni se pasa solo a la base: JuanJo lo vuelve a escribir a mano. En `/respaldo/index.html` se descarga, tanto lo anterior a las cuentas como lo de la cuenta abierta.
 
 ### Página de entrada
-18. Al iniciar sesión, también con la demo o después de crear una cuenta, se llega al calendario de Pendientes (`/pendientes/calendario.html`). El botón "Entrar" del portafolio lleva a la misma página; sin sesión, pasa primero por el login. La portada pública sigue siendo el portafolio.
+18. Al iniciar sesión, también con la demo o después de crear una cuenta, se llega a Inicio (`/inicio/index.html`). El botón "Entrar" del portafolio lleva a la misma página; sin sesión, pasa primero por el login. La portada pública sigue siendo el portafolio. (Decidido el 29 de diciembre de 2026; antes se abría el calendario de Pendientes.)
 
 ### Envíos desde otras páginas (CSRF)
 19. Todo POST, PUT, PATCH o DELETE debe llevar un token que solo conocen las páginas de esta web, también para iniciar sesión y crear cuenta. Sin token, o con uno falso, el servidor responde 403 y no cambia nada. Al iniciar y al cerrar sesión se entrega un token nuevo, y al entrar también cambia el identificador de la sesión. Si el servidor no cierra la sesión, la página lo avisa y no manda al login. La única excepción es `/api/whatsapp/webhook`, que no viene de un navegador: la protege la firma de Meta (ver whatsapp.md).
@@ -62,7 +62,7 @@ Que cada persona (hasta unas 5, sin límite técnico) tenga su propia cuenta y v
 5. Dado que entré con mi cuenta y guardé datos, cuando cierro sesión y entro a la demo en el mismo navegador, entonces no aparece nada mío y mis datos guardados no cambian.
 6. Dados datos anteriores en el navegador, cuando los descargo, entonces el archivo los trae completos y en el navegador siguen igual.
 7. Dada una contraseña válida, cuando se crea la cuenta, entonces en la base solo queda su hash.
-8. Dada una cuenta o la demo, cuando inicia sesión, entonces llega al calendario de Pendientes y no a gym.
+8. Dada una cuenta o la demo, cuando inicia sesión, entonces llega a Inicio.
 9. Dado cualquier envío sin token o con uno falso, cuando llega al servidor, entonces responde 403 y nada cambia, aunque la ruta sea nueva.
 10. Dada una sesión abierta, cuando se intenta cerrarla sin token, entonces sigue abierta; con el token se cierra.
 11. Dado un token de antes de iniciar sesión, cuando se usa después de entrar, entonces responde 403.

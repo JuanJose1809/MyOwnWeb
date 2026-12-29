@@ -59,7 +59,7 @@ el('form-registro').addEventListener('submit', async (evento) => {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ nombreUsuario, contrasena }),
         });
-        window.location.href = '/pendientes/calendario.html';
+        window.location.href = '/inicio/index.html';
     } catch (error) {
         mostrarError(error.message);
     } finally {

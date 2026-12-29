@@ -23,7 +23,7 @@ Que un reclutador vea en `/portafolio`, sin iniciar sesión, quién es JuanJo, q
 - `/` responde con una redirección a `/portafolio`. `/index.html` deja de existir.
 - El login, el registro y `/api/auth/**` siguen públicos: sin ellos nadie podría entrar ni abrir la demo.
 - "Ver demo" lleva al login, que ya tiene el botón de la demo.
-- "Entrar" sigue llevando al calendario de Pendientes, y sin sesión pasa por el login (regla 18 de `login.md`).
+- "Entrar" lleva a Inicio, y sin sesión pasa por el login (regla 18 de `login.md`).
 - Se quita la sección "Sobre mí", porque no está en el orden pedido. El correo sube al encabezado y se quita la sección "Contacto".
 - Si falta un dato de un proyecto, esa línea no se muestra hasta tenerlo. No se escribe "sin IA" por suposición.
 - Un repositorio se enlaza solo si es público y no expone contraseñas ni datos reales.

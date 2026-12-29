@@ -12,7 +12,7 @@ Ninguno nuevo. Marcar o tachar desde Inicio usa los mismos endpoints de cada mó
 ## Reglas decididas por JuanJo
 1. Inicio muestra lo de hoy: hábitos por marcar, próximos pagos y pendientes cercanos (`VISION.md`).
 2. Cada cuenta ve solo lo suyo. La demo ve datos inventados y no puede cambiar nada (`login.md`, reglas 2 y 14).
-3. Al iniciar sesión se sigue abriendo el calendario de Pendientes (`login.md`, regla 18). A Inicio se llega por el menú.
+3. Al iniciar sesión se abre Inicio (`login.md`, regla 18).
 4. "Hoy" es el día en Colombia, sin importar dónde corra el servidor.
 
 ## Propuesto por Claude, falta tu aprobación
@@ -24,7 +24,6 @@ Ninguno nuevo. Marcar o tachar desde Inicio usa los mismos endpoints de cada mó
 10. Si el mes todavía no tiene hoja de hábitos, Inicio la abre igual que la página de Hábitos, copiando el mes anterior. En la demo solo se ve.
 
 ## Preguntas abiertas
-- ¿Al iniciar sesión prefieres llegar a Inicio en vez del calendario?
 - ¿Compras y Deudas debería pedir una fecha, para que los próximos pagos salgan por orden de vencimiento?
 
 ## Endpoint

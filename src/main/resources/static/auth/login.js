@@ -37,7 +37,7 @@ async function iniciarSesion(nombreUsuario, contrasena, boton) {
             mostrarError(mensaje);
             return;
         }
-        window.location.href = '/pendientes/calendario.html';
+        window.location.href = '/inicio/index.html';
     } catch (error) {
         mostrarError('No se pudo conectar. Intenta de nuevo.');
     } finally {
