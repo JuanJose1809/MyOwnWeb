@@ -27,6 +27,7 @@ public class AuthController {
     private final SecurityContextRepository securityContextRepository;
     private final RegistroService registroService;
     private final CodigoInvitacion codigoInvitacion;
+    private final LimiteIntentos limiteIntentos;
     private final UsuarioRepository usuarioRepository;
     private final CsrfTokenRepository csrfTokenRepository;
 
@@ -34,20 +35,24 @@ public class AuthController {
                            SecurityContextRepository securityContextRepository,
                            RegistroService registroService,
                            CodigoInvitacion codigoInvitacion,
+                           LimiteIntentos limiteIntentos,
                            UsuarioRepository usuarioRepository,
                            CsrfTokenRepository csrfTokenRepository) {
         this.authenticationManager = authenticationManager;
         this.securityContextRepository = securityContextRepository;
         this.registroService = registroService;
         this.codigoInvitacion = codigoInvitacion;
+        this.limiteIntentos = limiteIntentos;
         this.usuarioRepository = usuarioRepository;
         this.csrfTokenRepository = csrfTokenRepository;
     }
 
     @PostMapping("/registro")
     @ResponseStatus(HttpStatus.CREATED)
-    public void registro(@RequestBody RegistroRequest solicitud) {
+    public void registro(@RequestBody RegistroRequest solicitud, HttpServletRequest request) {
+        limiteIntentos.contar(request);
         codigoInvitacion.comprobar(solicitud.codigoInvitacion());
+        limiteIntentos.descontar(request);
         registroService.registrar(solicitud.nombreUsuario(), solicitud.contrasena());
     }
 
@@ -55,6 +60,12 @@ public class AuthController {
     public ResponseEntity<ErrorResponse> login(@RequestBody LoginRequest solicitud,
                                                 HttpServletRequest request,
                                                 HttpServletResponse response) {
+        // La clave de la demo es pública: no hay nada que adivinar, y así siempre abre.
+        boolean limitado = !UsuarioDatosIniciales.USUARIO_DEMO.equals(solicitud.nombreUsuario());
+        if (limitado) {
+            limiteIntentos.contar(request);
+        }
+
         Authentication autenticacion;
         try {
             autenticacion = authenticationManager.authenticate(
@@ -62,6 +73,10 @@ public class AuthController {
         } catch (AuthenticationException ex) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(new ErrorResponse("Usuario o contraseña incorrectos."));
+        }
+
+        if (limitado) {
+            limiteIntentos.descontar(request);
         }
 
         // Identificador nuevo: si alguien conocía el de antes de entrar, ya no le sirve.

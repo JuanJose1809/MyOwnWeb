@@ -33,6 +33,9 @@ Que cada persona (hasta unas 5, sin límite técnico) tenga su propia cuenta y v
 ### Envíos desde otras páginas (CSRF)
 19. Todo POST, PUT, PATCH o DELETE debe llevar un token que solo conocen las páginas de esta web, también para iniciar sesión y crear cuenta. Sin token, o con uno falso, el servidor responde 403 y no cambia nada. Al iniciar y al cerrar sesión se entrega un token nuevo, y al entrar también cambia el identificador de la sesión. Si el servidor no cierra la sesión, la página lo avisa y no manda al login. La única excepción es `/api/whatsapp/webhook`, que no viene de un navegador: la protege la firma de Meta (ver whatsapp.md).
 
+### Intentos fallidos
+20. Tras 10 fallos en 15 minutos desde una misma conexión a internet, sumando contraseñas y códigos de invitación equivocados, esa conexión espera a que pasen los 15 minutos. Se cuenta por conexión y nunca por cuenta, para que nadie pueda dejar por fuera a otra persona. Entrar a la demo no cuenta ni se bloquea, y quien ya tiene la sesión abierta sigue igual. (Propuesta por Claude; queda aprobada si JuanJo fusiona el cambio.)
+
 ## Propuestas pendientes de tu aprobación
 12. La sesión dura mientras el navegador esté abierto (cookie de sesión); no hay "recordarme" por ahora.
 13. No hay recuperación de contraseña por correo (no se pidió correo). Si alguien la olvida, se la restableces tú a mano en la base de datos.
@@ -52,6 +55,7 @@ Que cada persona (hasta unas 5, sin límite técnico) tenga su propia cuenta y v
 - Usuario o contraseña incorrectos al iniciar sesión → 401 "Usuario o contraseña incorrectos." (mensaje genérico, no dice cuál de los dos está mal).
 - Acceder a una parte privada sin sesión iniciada → 401 (el navegador redirige a `/login`).
 - La cuenta demo intenta crear, corregir o borrar algo → 403 "La cuenta demo es de solo lectura."
+- Demasiados intentos fallidos → 429 "Demasiados intentos. Espera 15 minutos e intenta de nuevo." (con los minutos que falten)
 - Falta el token CSRF o no es válido → 403 "La página venció. Recárgala e intenta de nuevo."
 
 ## Casos de prueba
@@ -69,3 +73,6 @@ Que cada persona (hasta unas 5, sin límite técnico) tenga su propia cuenta y v
 12. Dado un código configurado, cuando alguien se registra sin él o con otro, entonces responde 403 y no se crea la cuenta; con el correcto se crea.
 13. Dado que el código es obligatorio y falta configurarlo, cuando alguien intenta registrarse, entonces responde 403.
 14. Dada la configuración de internet, cuando se entrega una cookie, entonces solo viaja por HTTPS.
+15. Dados 10 fallos desde una conexión, cuando intenta otra vez, aun con la contraseña correcta, entonces responde 429; desde otra conexión, la misma cuenta sí entra; pasados 15 minutos, también desde la primera.
+16. Dada una conexión en espera, cuando entra a la demo, entonces funciona.
+17. Dado un visitante que inventa su dirección en X-Forwarded-For, cuando sigue fallando, entonces igual se le aplica el límite.
