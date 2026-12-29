@@ -30,13 +30,18 @@ public class Serie {
     @Column(nullable = false, precision = 6, scale = 2)
     private BigDecimal peso;
 
+    /** Regla 16: 1.ª, 2.ª, 3.ª serie de ese ejercicio en ese entrenamiento. La asigna SerieService. */
+    @Column(nullable = false)
+    private int orden;
+
     protected Serie() {
     }
 
-    public Serie(Entrenamiento entrenamiento, Ejercicio ejercicio, BigDecimal peso) {
+    public Serie(Entrenamiento entrenamiento, Ejercicio ejercicio, BigDecimal peso, int orden) {
         this.entrenamiento = entrenamiento;
         this.ejercicio = ejercicio;
         this.peso = peso;
+        this.orden = orden;
     }
 
     public Long getId() {
@@ -53,6 +58,14 @@ public class Serie {
 
     public BigDecimal getPeso() {
         return peso;
+    }
+
+    public int getOrden() {
+        return orden;
+    }
+
+    public void setOrden(int orden) {
+        this.orden = orden;
     }
 
     public void setEjercicio(Ejercicio ejercicio) {

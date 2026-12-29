@@ -39,17 +39,17 @@ class SerieServiceTest {
         return new SerieService(serieRepository, entrenamientoRepository, ejercicioRepository, provider);
     }
 
-    private Ejercicio nuevoEjercicioActivo() {
+    private Ejercicio nuevoEjercicioActivo(Usuario dueño) {
         long sufijo = System.nanoTime();
         GrupoMuscular grupo = grupoMuscularRepository.save(new GrupoMuscular("Pierna-test-" + sufijo));
-        return ejercicioRepository.save(new Ejercicio("Sentadilla-" + sufijo, "sentadilla-" + sufijo, grupo));
+        return ejercicioRepository.save(new Ejercicio(dueño, "Sentadilla-" + sufijo, "sentadilla-" + sufijo, grupo));
     }
 
     @Test
     void creaUnaSerieConPesoValido() {
         Usuario usuario = usuarioRepository.save(new Usuario("Usuario de prueba", "hash-no-importa-en-tests"));
         Entrenamiento entrenamiento = entrenamientoRepository.save(new Entrenamiento(usuario, LocalDate.now()));
-        Ejercicio ejercicio = nuevoEjercicioActivo();
+        Ejercicio ejercicio = nuevoEjercicioActivo(usuario);
 
         Serie serie = servicioComo(usuario).crear(entrenamiento.getId(), ejercicio.getId(), new BigDecimal("90"));
 
@@ -61,7 +61,7 @@ class SerieServiceTest {
     void rechazaPesoNegativo() {
         Usuario usuario = usuarioRepository.save(new Usuario("Usuario de prueba", "hash-no-importa-en-tests"));
         Entrenamiento entrenamiento = entrenamientoRepository.save(new Entrenamiento(usuario, LocalDate.now()));
-        Ejercicio ejercicio = nuevoEjercicioActivo();
+        Ejercicio ejercicio = nuevoEjercicioActivo(usuario);
         SerieService servicio = servicioComo(usuario);
 
         assertThatThrownBy(() -> servicio.crear(entrenamiento.getId(), ejercicio.getId(), new BigDecimal("-1")))
@@ -73,7 +73,7 @@ class SerieServiceTest {
     void corrigeElPesoDeUnaSerie() {
         Usuario usuario = usuarioRepository.save(new Usuario("Usuario de prueba", "hash-no-importa-en-tests"));
         Entrenamiento entrenamiento = entrenamientoRepository.save(new Entrenamiento(usuario, LocalDate.now()));
-        Ejercicio ejercicio = nuevoEjercicioActivo();
+        Ejercicio ejercicio = nuevoEjercicioActivo(usuario);
         SerieService servicio = servicioComo(usuario);
         Serie serie = servicio.crear(entrenamiento.getId(), ejercicio.getId(), new BigDecimal("90"));
 
@@ -86,7 +86,7 @@ class SerieServiceTest {
     void borraUnaSerie() {
         Usuario usuario = usuarioRepository.save(new Usuario("Usuario de prueba", "hash-no-importa-en-tests"));
         Entrenamiento entrenamiento = entrenamientoRepository.save(new Entrenamiento(usuario, LocalDate.now()));
-        Ejercicio ejercicio = nuevoEjercicioActivo();
+        Ejercicio ejercicio = nuevoEjercicioActivo(usuario);
         SerieService servicio = servicioComo(usuario);
         Serie serie = servicio.crear(entrenamiento.getId(), ejercicio.getId(), new BigDecimal("90"));
 
@@ -99,7 +99,7 @@ class SerieServiceTest {
     void borrarLaUltimaSerieDeUnEntrenamientoBorraElEntrenamiento() {
         Usuario usuario = usuarioRepository.save(new Usuario("Usuario de prueba", "hash-no-importa-en-tests"));
         Entrenamiento entrenamiento = entrenamientoRepository.save(new Entrenamiento(usuario, LocalDate.now()));
-        Ejercicio ejercicio = nuevoEjercicioActivo();
+        Ejercicio ejercicio = nuevoEjercicioActivo(usuario);
         SerieService servicio = servicioComo(usuario);
         Serie serie = servicio.crear(entrenamiento.getId(), ejercicio.getId(), new BigDecimal("90"));
 
@@ -112,7 +112,7 @@ class SerieServiceTest {
     void borrarUnaSerieDeVariasNoBorraElEntrenamiento() {
         Usuario usuario = usuarioRepository.save(new Usuario("Usuario de prueba", "hash-no-importa-en-tests"));
         Entrenamiento entrenamiento = entrenamientoRepository.save(new Entrenamiento(usuario, LocalDate.now()));
-        Ejercicio ejercicio = nuevoEjercicioActivo();
+        Ejercicio ejercicio = nuevoEjercicioActivo(usuario);
         SerieService servicio = servicioComo(usuario);
         Serie primera = servicio.crear(entrenamiento.getId(), ejercicio.getId(), new BigDecimal("90"));
         servicio.crear(entrenamiento.getId(), ejercicio.getId(), new BigDecimal("95"));
@@ -127,7 +127,7 @@ class SerieServiceTest {
         Usuario dueño = usuarioRepository.save(new Usuario("Dueño", "hash-no-importa-en-tests"));
         Usuario otro = usuarioRepository.save(new Usuario("Otro", "hash-no-importa-en-tests"));
         Entrenamiento entrenamiento = entrenamientoRepository.save(new Entrenamiento(dueño, LocalDate.now()));
-        Ejercicio ejercicio = nuevoEjercicioActivo();
+        Ejercicio ejercicio = nuevoEjercicioActivo(dueño);
         Serie serie = servicioComo(dueño).crear(entrenamiento.getId(), ejercicio.getId(), new BigDecimal("90"));
         SerieService servicioComoOtro = servicioComo(otro);
 
@@ -144,7 +144,7 @@ class SerieServiceTest {
         Usuario dueño = usuarioRepository.save(new Usuario("Dueño", "hash-no-importa-en-tests"));
         Usuario otro = usuarioRepository.save(new Usuario("Otro", "hash-no-importa-en-tests"));
         Entrenamiento entrenamiento = entrenamientoRepository.save(new Entrenamiento(dueño, LocalDate.now()));
-        Ejercicio ejercicio = nuevoEjercicioActivo();
+        Ejercicio ejercicio = nuevoEjercicioActivo(dueño);
         SerieService servicioComoOtro = servicioComo(otro);
 
         assertThatThrownBy(() -> servicioComoOtro.crear(entrenamiento.getId(), ejercicio.getId(), new BigDecimal("1")))

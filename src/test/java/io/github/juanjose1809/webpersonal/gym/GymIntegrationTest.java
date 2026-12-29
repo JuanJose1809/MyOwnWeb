@@ -17,6 +17,7 @@ import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -46,6 +47,7 @@ class GymIntegrationTest {
     void configurar() {
         mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
                 .apply(SecurityMockMvcConfigurers.springSecurity())
+                .defaultRequest(get("/").with(csrf()))
                 .build();
         if (usuarioRepository.findByNombreUsuario("usuaria-integracion").isEmpty()) {
             usuarioRepository.save(new Usuario("usuaria-integracion", passwordEncoder.encode("irrelevante1234")));

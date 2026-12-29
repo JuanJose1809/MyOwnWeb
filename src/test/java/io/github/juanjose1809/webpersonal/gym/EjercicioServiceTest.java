@@ -1,17 +1,23 @@
 package io.github.juanjose1809.webpersonal.gym;
 
+import io.github.juanjose1809.webpersonal.auth.Usuario;
+import io.github.juanjose1809.webpersonal.auth.UsuarioActualProvider;
+import io.github.juanjose1809.webpersonal.auth.UsuarioRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import(EjercicioService.class)
+@Import({EjercicioService.class, UsuarioActualProvider.class})
+@WithMockUser(username = "usuaria-ejercicios")
 class EjercicioServiceTest {
 
     @Autowired
@@ -22,6 +28,16 @@ class EjercicioServiceTest {
 
     @Autowired
     private EjercicioRepository ejercicioRepository;
+
+    @Autowired
+    private UsuarioRepository usuarioRepository;
+
+    private Usuario usuaria;
+
+    @BeforeEach
+    void crearUsuaria() {
+        usuaria = usuarioRepository.save(new Usuario("usuaria-ejercicios", "hash-no-importa-en-tests"));
+    }
 
     @Test
     void creaUnEjercicioNuevo() {
@@ -42,7 +58,7 @@ class EjercicioServiceTest {
         Ejercicio repetido = ejercicioService.crear("  Press Banca  ", pecho.getId());
 
         assertThat(repetido.getId()).isEqualTo(original.getId());
-        assertThat(ejercicioRepository.findByNombreNormalizado("press banca")).contains(original);
+        assertThat(ejercicioRepository.findByUsuarioIdAndNombreNormalizado(usuaria.getId(), "press banca")).contains(original);
     }
 
     @Test
