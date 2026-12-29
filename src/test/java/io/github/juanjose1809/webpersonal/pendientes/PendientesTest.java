@@ -107,10 +107,10 @@ class PendientesTest extends PruebaConCuentas {
                 .isEqualTo(120000.5);
 
         String compras = SIN_FECHA + "/listas/COMPRAS";
-        rechaza(ANA, POST, compras, "{\"texto\":\"Morral\"}", 400, "El precio no puede estar vacío.");
+        rechaza(ANA, POST, compras, "{\"texto\":\"Morral\"}", 400, "El precio no puede quedar en blanco.");
         rechaza(ANA, POST, compras, "{\"texto\":\"Morral\",\"precio\":-1}", 400, "El precio debe ser 0 o mayor.");
         rechaza(ANA, POST, compras, "{\"texto\":\"Morral\",\"precio\":1e15}", 400, "El precio es demasiado grande.");
-        rechaza(ANA, POST, SIN_FECHA + "/listas/CP", "{\"texto\":\"  \"}", 400, "El texto no puede estar vacío.");
+        rechaza(ANA, POST, SIN_FECHA + "/listas/CP", "{\"texto\":\"  \"}", 400, "El texto no puede quedar en blanco.");
         rechaza(ANA, POST, SIN_FECHA + "/listas/CP", "{\"texto\":\"" + "a".repeat(501) + "\"}", 400,
                 "El texto no puede pasar de 500 caracteres.");
         String sinNumero = SIN_FECHA + "/" + agregar("CP", "{\"texto\":\"Llamar\"}").get("id").asLong() + "/sumar";
@@ -144,7 +144,7 @@ class PendientesTest extends PruebaConCuentas {
     void conFechaPideFechaConceptoYUrgenciaDel1Al10() throws Exception {
         rechaza(ANA, POST, CON_FECHA, "{\"concepto\":\"X\",\"urgencia\":5}", 400, "Escribe una fecha válida.");
         rechaza(ANA, POST, CON_FECHA, "{\"fecha\":\"2027-03-05\",\"urgencia\":5}", 400,
-                "El concepto no puede estar vacío.");
+                "El concepto no puede quedar en blanco.");
         for (String urgencia : new String[]{"0", "11", "null"}) {
             rechaza(ANA, POST, CON_FECHA,
                     "{\"fecha\":\"2027-03-05\",\"concepto\":\"X\",\"urgencia\":" + urgencia + "}", 400,

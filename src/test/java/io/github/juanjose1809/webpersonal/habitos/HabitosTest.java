@@ -110,7 +110,7 @@ class HabitosTest extends PruebaConCuentas {
         }
         rechaza(ANA, PUT, semanal + "/meta", "{\"meta\":3}", 400, "Solo los hábitos diarios llevan meta.");
         rechaza(ANA, PUT, diario + "/meta", "{\"meta\":-1}", 400, "La meta debe ser 0 o mayor.");
-        rechaza(ANA, PUT, diario + "/nombre", "{\"nombre\":\" \"}", 400, "El nombre no puede estar vacío.");
+        rechaza(ANA, PUT, diario + "/nombre", "{\"nombre\":\" \"}", 400, "El nombre no puede quedar en blanco.");
         rechaza(ANA, POST, FEBRERO + "/habitos", "{\"nombre\":\"X\"}", 400,
                 "Elige si el hábito es diario, semanal o mensual.");
         rechaza(ANA, PUT, FEBRERO + "/notas", "{\"notas\":\"" + "a".repeat(10001) + "\"}", 400,

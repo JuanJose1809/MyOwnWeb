@@ -18,7 +18,7 @@ public final class Validar {
     public static String texto(String valor, String campo) {
         String limpio = valor == null ? "" : valor.strip();
         if (limpio.isEmpty()) {
-            throw new SolicitudInvalidaException(campo + " no puede estar vacío.");
+            throw new SolicitudInvalidaException(campo + " no puede quedar en blanco.");
         }
         if (limpio.length() > LARGO_TEXTO) {
             throw new SolicitudInvalidaException(campo + " no puede pasar de " + LARGO_TEXTO + " caracteres.");
@@ -29,7 +29,7 @@ public final class Validar {
     /** Devuelve el valor con dos decimales. */
     public static BigDecimal dinero(BigDecimal valor, String campo) {
         if (valor == null) {
-            throw new SolicitudInvalidaException(campo + " no puede estar vacío.");
+            throw new SolicitudInvalidaException(campo + " no puede quedar en blanco.");
         }
         if (valor.abs().compareTo(DINERO_MAXIMO) > 0) {
             throw new SolicitudInvalidaException(campo + " es demasiado grande.");

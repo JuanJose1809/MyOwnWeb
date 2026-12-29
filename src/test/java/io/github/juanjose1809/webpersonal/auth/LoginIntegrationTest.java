@@ -118,7 +118,7 @@ class LoginIntegrationTest {
     void rutaPrivadaSinSesion() throws Exception {
         mockMvc.perform(get("/api/gym/historial")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/respaldo/index.html")).andExpect(redirectedUrl("/auth/login.html"));
-        mockMvc.perform(get("/almacen/datos-demo.js")).andExpect(redirectedUrl("/auth/login.html"));
+        mockMvc.perform(get("/almacen/almacen.js")).andExpect(redirectedUrl("/auth/login.html"));
     }
 
     // Regla 18: después de entrar se llega al calendario de Pendientes.

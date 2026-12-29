@@ -1,7 +1,7 @@
 # Especificación: finanzas
 
 ## Estado
-Hoy es una maqueta: todo se guarda en el navegador (localStorage), no en la base de datos ni por usuario. Por eso no hay endpoints todavía. Las reglas de abajo son las que ya funcionan en la maqueta.
+Funciona y guarda en PostgreSQL, por usuario. Las reglas y las cuentas viven en `FinanzasService`; la página solo las muestra.
 
 ## Objetivo
 Que JuanJo arme a mano su vida financiera: dónde está repartido el dinero, cuánto debe y cuánto le deben, con el detalle de los movimientos de cada fondo.
@@ -49,15 +49,26 @@ Relaciones: un Fondo tiene muchos Movimientos. Una Deuda tiene muchas Personas. 
 - ¿Se puede editar un fondo ya creado, cambiarle el nombre o corregirle la cantidad inicial?
 - ¿Las deudas que ya se cobraron completas deberían desaparecer de Situación actual o quedar en algún historial?
 - Sigue pendiente lo que ya está en VISION.md: si completar una compra de Pendientes crea el gasto en Finanzas.
-- ¿Los datos deben pasar a la base de datos y quedar por usuario? Hoy viven en el navegador: si limpias la caché se pierden, no se ven desde el celular, y alguien que entre con la cuenta demo en el mismo navegador vería tus datos reales.
 
 ## Endpoints
-Ninguno todavía: la maqueta guarda en el navegador. Cuando pase al servidor hay que definirlos, siguiendo la regla de CLAUDE.md de que toda consulta filtra por el usuario de la sesión y nunca se acepta el id del usuario desde el navegador.
+Todos usan el usuario de la sesión.
+- `GET /api/finanzas`: Cálculo actual, Cálculo total, los fondos con su saldo y sus movimientos, y las deudas con sus cuentas ya hechas.
+- `POST /api/finanzas/fondos`: `{ tipo, nombre, cantidad }`, con tipo `CUENTA`, `AHORRO`, `GASTOS` o `INVERSIONES`.
+- `DELETE /api/finanzas/fondos/{id}`: elimina el fondo y sus movimientos.
+- `POST /api/finanzas/fondos/{id}/movimientos`: `{ fecha, concepto, monto, direccion }`, con dirección `ENTRA` o `SALE`.
+- `DELETE /api/finanzas/movimientos/{id}`.
+- `POST /api/finanzas/deudas`: `{ fecha, montoTotal, meIncluyo, personas }`, con los nombres de a quienes se les cobra.
+- `DELETE /api/finanzas/deudas/{id}`.
+- `PUT /api/finanzas/personas/{id}/pagado` marca que pagó y `DELETE` en la misma ruta lo desmarca.
 
 ## Errores
-Sin backend no hay respuestas de error. En la maqueta, la ventana de crear avisa dentro de ella misma si falta el nombre, la cantidad o las personas a cobrar.
+- No existe o es de otra cuenta → 404, por ejemplo "Fondo no encontrado."
+- Falta el nombre, la cantidad, la fecha o las personas, o un texto pasa de 500 caracteres (límite técnico) → 400 con el motivo.
+- Monto de un movimiento o de una deuda en 0 o negativo → 400. La cantidad de un fondo sí puede ser negativa, por ejemplo una cuenta sobregirada.
 
 ## Casos de prueba
 1. Dados fondos de 1.200.000 en cuenta, 800.000 en ahorro y 2.000.000 en inversiones, más 450.000 de gastos acumulados, cuando se mira Situación actual, entonces el Cálculo actual muestra 3.550.000.
 2. Dado un fondo de cuenta con 1.200.000, cuando se registra un movimiento de entrada de 500.000 y otro de salida de 200.000, entonces el saldo queda en 1.500.000 y los movimientos aparecen agrupados por su mes.
 3. Dada una deuda de 120.000 con tres personas e incluyéndose JuanJo, cuando se mira la deuda, entonces cada parte es de 30.000, lo que falta por cobrar es 90.000 y la parte de JuanJo de 30.000 se muestra aparte como gasto suyo.
+4. Dada esa deuda, cuando se marca que una persona pagó, entonces falta por cobrar 60.000 y ningún fondo cambia.
+5. Dado un fondo de Ana, cuando Beto intenta verlo, moverlo o eliminarlo, entonces recibe 404 y nada cambia.

@@ -1,16 +1,13 @@
 const el = (id) => document.getElementById(id);
 
-const CLAVE = 'finanzas';
+const RUTA = '/api/finanzas';
 
 const TIPOS = {
-    cuenta: 'Cuenta',
-    ahorro: 'Ahorro',
-    gastos: 'Gastos',
-    inversiones: 'Inversiones',
+    CUENTA: 'Cuenta',
+    AHORRO: 'Ahorro',
+    GASTOS: 'Gastos',
+    INVERSIONES: 'Inversiones',
 };
-
-/** Los gastos son plata que debes, así que restan del disponible. */
-const TIPOS_A_FAVOR = ['cuenta', 'ahorro', 'inversiones'];
 
 const NOMBRES_MES = [
     'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
@@ -25,10 +22,6 @@ const formatoMoneda = new Intl.NumberFormat('es-CO', {
 
 function plata(valor) {
     return formatoMoneda.format(valor || 0);
-}
-
-function generarId() {
-    return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 function fechaIsoDeHoy() {
@@ -46,64 +39,31 @@ function nombreDeMes(clave) {
     return `${NOMBRES_MES[Number(mes) - 1]} ${anio}`;
 }
 
-function cargar() {
-    const datos = Almacen.leer(CLAVE) || {};
-    return { fondos: datos.fondos || [], deudas: datos.deudas || [] };
-}
+/** Los saldos y las cuentas de cada deuda ya vienen calculados del servidor. */
+let estado = { calculoActual: 0, calculoTotal: 0, fondos: [], deudas: [] };
 
-const estado = cargar();
-
-function restaurar() {
-    Object.assign(estado, cargar());
+async function recargar() {
+    estado = await Almacen.pedir(RUTA);
     renderizarTodo();
 }
 
-function guardar() {
-    if (Almacen.rechazarEnDemo(restaurar)) {
-        return;
-    }
-    Almacen.escribir(CLAVE, estado);
-}
-
-/** Saldo = lo que se puso al crearlo, más lo que entró, menos lo que salió. */
-function saldoDe(fondo) {
-    return fondo.movimientos.reduce(
-        (total, m) => (m.direccion === 'entra' ? total + m.monto : total - m.monto),
-        fondo.montoInicial,
-    );
+function cambiar(metodo, ruta, cuerpo) {
+    return Almacen.cambiar(metodo, `${RUTA}${ruta}`, cuerpo, recargar);
 }
 
 /**
- * Si JuanJo se incluye, la cuenta se parte entre todos (él también), pero
- * solo se cobra la parte de los demás: la suya queda como gasto propio.
+ * Guarda lo de una ventana emergente y la cierra. Si falla la deja abierta, con
+ * lo escrito, y mientras espera no deja enviarlo dos veces.
  */
-function calculosDeuda(deuda) {
-    const participantes = deuda.personas.length + (deuda.meIncluyo ? 1 : 0);
-    const porPersona = participantes > 0 ? deuda.montoTotal / participantes : 0;
-    const pendientes = deuda.personas.filter((p) => !p.pagado);
-    return {
-        participantes,
-        porPersona,
-        aCobrarTotal: porPersona * deuda.personas.length,
-        aCobrarPendiente: porPersona * pendientes.length,
-        miParte: deuda.meIncluyo ? porPersona : 0,
-    };
-}
-
-function totales() {
-    let aFavor = 0;
-    let gastos = 0;
-    estado.fondos.forEach((fondo) => {
-        const saldo = saldoDe(fondo);
-        if (TIPOS_A_FAVOR.includes(fondo.tipo)) {
-            aFavor += saldo;
-        } else {
-            gastos += saldo;
-        }
-    });
-    const porCobrar = estado.deudas.reduce((t, d) => t + calculosDeuda(d).aCobrarPendiente, 0);
-    const actual = aFavor - gastos;
-    return { aFavor, gastos, porCobrar, actual, total: actual + porCobrar };
+async function guardarVentana(formulario, ruta, cuerpo) {
+    const boton = formulario.querySelector('[type="submit"]');
+    boton.disabled = true;
+    const guardado = await cambiar('POST', ruta, cuerpo);
+    boton.disabled = false;
+    if (guardado || Almacen.esDemo()) {
+        cerrarModales();
+    }
+    return guardado;
 }
 
 // --- ventanas emergentes -------------------------------------------------
@@ -133,15 +93,13 @@ document.addEventListener('keydown', (evento) => {
 // --- situación actual ----------------------------------------------------
 
 function renderizarSituacion() {
-    const t = totales();
-
     const actual = el('calculo-actual');
-    actual.textContent = plata(t.actual);
-    actual.classList.toggle('negativa', t.actual < 0);
+    actual.textContent = plata(estado.calculoActual);
+    actual.classList.toggle('negativa', estado.calculoActual < 0);
 
     const total = el('calculo-total');
-    total.textContent = plata(t.total);
-    total.classList.toggle('negativa', t.total < 0);
+    total.textContent = plata(estado.calculoTotal);
+    total.classList.toggle('negativa', estado.calculoTotal < 0);
 
     const desglose = el('desglose');
     desglose.innerHTML = '';
@@ -163,14 +121,13 @@ function renderizarSituacion() {
         } else {
             let suma = 0;
             fondos.forEach((fondo) => {
-                const saldo = saldoDe(fondo);
-                suma += saldo;
+                suma += fondo.saldo;
                 const linea = document.createElement('div');
                 linea.className = 'desglose-linea';
                 const nombre = document.createElement('span');
                 nombre.textContent = fondo.nombre;
                 const valor = document.createElement('span');
-                valor.textContent = plata(saldo);
+                valor.textContent = plata(fondo.saldo);
                 linea.appendChild(nombre);
                 linea.appendChild(valor);
                 caja.appendChild(linea);
@@ -204,108 +161,102 @@ function renderizarDeudas() {
         return;
     }
 
-    [...estado.deudas]
-        .sort((a, b) => a.fecha.localeCompare(b.fecha))
-        .forEach((deuda) => {
-            const calculos = calculosDeuda(deuda);
-            const caja = document.createElement('div');
-            caja.className = 'deuda';
+    estado.deudas.forEach((deuda) => {
+        const caja = document.createElement('div');
+        caja.className = 'deuda';
 
-            const cabecera = document.createElement('div');
-            cabecera.className = 'deuda-cabecera';
+        const cabecera = document.createElement('div');
+        cabecera.className = 'deuda-cabecera';
 
-            const fecha = document.createElement('span');
-            fecha.className = 'deuda-fecha';
-            fecha.textContent = formatearFecha(deuda.fecha);
-            cabecera.appendChild(fecha);
+        const fecha = document.createElement('span');
+        fecha.className = 'deuda-fecha';
+        fecha.textContent = formatearFecha(deuda.fecha);
+        cabecera.appendChild(fecha);
 
-            const monto = document.createElement('span');
-            monto.className = 'deuda-monto';
-            monto.textContent = plata(deuda.montoTotal);
-            cabecera.appendChild(monto);
+        const monto = document.createElement('span');
+        monto.className = 'deuda-monto';
+        monto.textContent = plata(deuda.montoTotal);
+        cabecera.appendChild(monto);
 
-            const resumen = document.createElement('span');
-            resumen.className = 'deuda-resumen';
-            const partes = [
-                `${calculos.participantes} participantes`,
-                `${plata(calculos.porPersona)} c/u`,
-                `por cobrar ${plata(calculos.aCobrarPendiente)}`,
-            ];
-            if (deuda.meIncluyo) {
-                partes.push(`tu parte ${plata(calculos.miParte)}`);
-            }
-            resumen.textContent = partes.join(' · ');
-            cabecera.appendChild(resumen);
+        const resumen = document.createElement('span');
+        resumen.className = 'deuda-resumen';
+        const partes = [
+            `${deuda.participantes} participantes`,
+            `${plata(deuda.porPersona)} c/u`,
+            `por cobrar ${plata(deuda.porCobrar)}`,
+        ];
+        if (deuda.meIncluyo) {
+            partes.push(`tu parte ${plata(deuda.miParte)}`);
+        }
+        resumen.textContent = partes.join(' · ');
+        cabecera.appendChild(resumen);
 
-            const eliminar = document.createElement('button');
-            eliminar.type = 'button';
-            eliminar.className = 'boton-eliminar';
-            eliminar.textContent = '✕';
-            eliminar.title = 'Eliminar deuda';
-            eliminar.addEventListener('click', () => {
-                estado.deudas.splice(estado.deudas.indexOf(deuda), 1);
-                guardar();
-                renderizarTodo();
-            });
-            cabecera.appendChild(eliminar);
-
-            caja.appendChild(cabecera);
-
-            const personas = document.createElement('div');
-            personas.className = 'deuda-personas';
-
-            deuda.personas.forEach((persona) => {
-                const fila = document.createElement('label');
-                fila.className = persona.pagado ? 'persona pagado' : 'persona';
-
-                const check = document.createElement('input');
-                check.type = 'checkbox';
-                check.checked = Boolean(persona.pagado);
-                check.addEventListener('change', () => {
-                    persona.pagado = check.checked;
-                    guardar();
-                    renderizarTodo();
-                });
-                fila.appendChild(check);
-
-                const nombre = document.createElement('span');
-                nombre.className = 'persona-nombre';
-                nombre.textContent = persona.nombre;
-                fila.appendChild(nombre);
-
-                const valor = document.createElement('span');
-                valor.className = 'persona-monto';
-                valor.textContent = plata(calculos.porPersona);
-                fila.appendChild(valor);
-
-                personas.appendChild(fila);
-            });
-
-            if (deuda.meIncluyo) {
-                const fila = document.createElement('div');
-                fila.className = 'persona';
-
-                const yo = document.createElement('span');
-                yo.className = 'persona-yo';
-                yo.textContent = 'tú';
-                fila.appendChild(yo);
-
-                const nombre = document.createElement('span');
-                nombre.className = 'persona-nombre';
-                nombre.textContent = 'Tu parte (no se cobra, queda como gasto tuyo)';
-                fila.appendChild(nombre);
-
-                const valor = document.createElement('span');
-                valor.className = 'persona-monto';
-                valor.textContent = plata(calculos.miParte);
-                fila.appendChild(valor);
-
-                personas.appendChild(fila);
-            }
-
-            caja.appendChild(personas);
-            contenedor.appendChild(caja);
+        const eliminar = document.createElement('button');
+        eliminar.type = 'button';
+        eliminar.className = 'boton-eliminar';
+        eliminar.textContent = '✕';
+        eliminar.title = 'Eliminar deuda';
+        eliminar.addEventListener('click', () => {
+            eliminar.disabled = true;
+            cambiar('DELETE', `/deudas/${deuda.id}`);
         });
+        cabecera.appendChild(eliminar);
+
+        caja.appendChild(cabecera);
+
+        const personas = document.createElement('div');
+        personas.className = 'deuda-personas';
+
+        deuda.personas.forEach((persona) => {
+            const fila = document.createElement('label');
+            fila.className = persona.pagado ? 'persona pagado' : 'persona';
+
+            const check = document.createElement('input');
+            check.type = 'checkbox';
+            check.checked = persona.pagado;
+            check.addEventListener('change', () => {
+                cambiar(check.checked ? 'PUT' : 'DELETE', `/personas/${persona.id}/pagado`);
+            });
+            fila.appendChild(check);
+
+            const nombre = document.createElement('span');
+            nombre.className = 'persona-nombre';
+            nombre.textContent = persona.nombre;
+            fila.appendChild(nombre);
+
+            const valor = document.createElement('span');
+            valor.className = 'persona-monto';
+            valor.textContent = plata(deuda.porPersona);
+            fila.appendChild(valor);
+
+            personas.appendChild(fila);
+        });
+
+        if (deuda.meIncluyo) {
+            const fila = document.createElement('div');
+            fila.className = 'persona';
+
+            const yo = document.createElement('span');
+            yo.className = 'persona-yo';
+            yo.textContent = 'tú';
+            fila.appendChild(yo);
+
+            const nombre = document.createElement('span');
+            nombre.className = 'persona-nombre';
+            nombre.textContent = 'Tu parte (no se cobra, queda como gasto tuyo)';
+            fila.appendChild(nombre);
+
+            const valor = document.createElement('span');
+            valor.className = 'persona-monto';
+            valor.textContent = plata(deuda.miParte);
+            fila.appendChild(valor);
+
+            personas.appendChild(fila);
+        }
+
+        caja.appendChild(personas);
+        contenedor.appendChild(caja);
+    });
 }
 
 // --- movimientos ---------------------------------------------------------
@@ -335,13 +286,13 @@ function renderizarFondos() {
         cabecera.appendChild(nombre);
 
         const etiqueta = document.createElement('span');
-        etiqueta.className = `etiqueta-tipo tipo-${fondo.tipo}`;
+        etiqueta.className = `etiqueta-tipo tipo-${fondo.tipo.toLowerCase()}`;
         etiqueta.textContent = TIPOS[fondo.tipo];
         cabecera.appendChild(etiqueta);
 
         const saldo = document.createElement('span');
         saldo.className = 'fondo-saldo';
-        saldo.textContent = plata(saldoDe(fondo));
+        saldo.textContent = plata(fondo.saldo);
         cabecera.appendChild(saldo);
 
         const agregar = document.createElement('button');
@@ -357,9 +308,8 @@ function renderizarFondos() {
         eliminar.textContent = '✕';
         eliminar.title = 'Eliminar fondo';
         eliminar.addEventListener('click', () => {
-            estado.fondos.splice(estado.fondos.indexOf(fondo), 1);
-            guardar();
-            renderizarTodo();
+            eliminar.disabled = true;
+            cambiar('DELETE', `/fondos/${fondo.id}`);
         });
         cabecera.appendChild(eliminar);
 
@@ -390,41 +340,38 @@ function renderizarFondos() {
             titulo.textContent = nombreDeMes(mes);
             bloque.appendChild(titulo);
 
-            porMes[mes]
-                .sort((a, b) => b.fecha.localeCompare(a.fecha))
-                .forEach((movimiento) => {
-                    const fila = document.createElement('div');
-                    fila.className = 'movimiento';
+            porMes[mes].forEach((movimiento) => {
+                const fila = document.createElement('div');
+                fila.className = 'movimiento';
 
-                    const fecha = document.createElement('span');
-                    fecha.className = 'movimiento-fecha';
-                    fecha.textContent = formatearFecha(movimiento.fecha);
-                    fila.appendChild(fecha);
+                const fecha = document.createElement('span');
+                fecha.className = 'movimiento-fecha';
+                fecha.textContent = formatearFecha(movimiento.fecha);
+                fila.appendChild(fecha);
 
-                    const concepto = document.createElement('span');
-                    concepto.className = 'movimiento-concepto';
-                    concepto.textContent = movimiento.concepto;
-                    fila.appendChild(concepto);
+                const concepto = document.createElement('span');
+                concepto.className = 'movimiento-concepto';
+                concepto.textContent = movimiento.concepto;
+                fila.appendChild(concepto);
 
-                    const monto = document.createElement('span');
-                    monto.className = `movimiento-monto ${movimiento.direccion}`;
-                    monto.textContent = `${movimiento.direccion === 'entra' ? '+' : '−'} ${plata(movimiento.monto)}`;
-                    fila.appendChild(monto);
+                const monto = document.createElement('span');
+                monto.className = `movimiento-monto ${movimiento.direccion.toLowerCase()}`;
+                monto.textContent = `${movimiento.direccion === 'ENTRA' ? '+' : '−'} ${plata(movimiento.monto)}`;
+                fila.appendChild(monto);
 
-                    const eliminarMov = document.createElement('button');
-                    eliminarMov.type = 'button';
-                    eliminarMov.className = 'boton-eliminar';
-                    eliminarMov.textContent = '✕';
-                    eliminarMov.title = 'Eliminar movimiento';
-                    eliminarMov.addEventListener('click', () => {
-                        fondo.movimientos.splice(fondo.movimientos.indexOf(movimiento), 1);
-                        guardar();
-                        renderizarTodo();
-                    });
-                    fila.appendChild(eliminarMov);
-
-                    bloque.appendChild(fila);
+                const eliminarMov = document.createElement('button');
+                eliminarMov.type = 'button';
+                eliminarMov.className = 'boton-eliminar';
+                eliminarMov.textContent = '✕';
+                eliminarMov.title = 'Eliminar movimiento';
+                eliminarMov.addEventListener('click', () => {
+                    eliminarMov.disabled = true;
+                    cambiar('DELETE', `/movimientos/${movimiento.id}`);
                 });
+                fila.appendChild(eliminarMov);
+
+                bloque.appendChild(fila);
+            });
 
             caja.appendChild(bloque);
         });
@@ -442,7 +389,7 @@ let personasNuevaDeuda = [];
 function abrirModalFondo(tipo) {
     tipoEnCreacion = tipo;
     el('titulo-modal-fondo').textContent = `Crear fondo de ${TIPOS[tipo].toLowerCase()}`;
-    el('etiqueta-monto').textContent = tipo === 'gastos' ? 'Gastos acumulados' : 'Cantidad';
+    el('etiqueta-monto').textContent = tipo === 'GASTOS' ? 'Gastos acumulados' : 'Cantidad';
     el('fondo-nombre').value = '';
     el('fondo-monto').value = '';
     el('error-fondo').hidden = true;
@@ -456,7 +403,7 @@ function abrirModalMovimiento(fondo) {
     el('movimiento-fecha').value = fechaIsoDeHoy();
     el('movimiento-concepto').value = '';
     el('movimiento-monto').value = '';
-    el('movimiento-direccion').value = 'entra';
+    el('movimiento-direccion').value = 'ENTRA';
     el('error-movimiento').hidden = true;
     abrirModal('modal-movimiento');
     el('movimiento-concepto').focus();
@@ -518,7 +465,7 @@ el('deuda-persona').addEventListener('keydown', (evento) => {
     }
 });
 
-el('form-fondo').addEventListener('submit', (evento) => {
+el('form-fondo').addEventListener('submit', async (evento) => {
     evento.preventDefault();
     const nombre = el('fondo-nombre').value.trim();
     const monto = Number(el('fondo-monto').value);
@@ -527,20 +474,12 @@ el('form-fondo').addEventListener('submit', (evento) => {
         el('error-fondo').hidden = false;
         return;
     }
-    estado.fondos.push({
-        id: generarId(),
-        tipo: tipoEnCreacion,
-        nombre,
-        montoInicial: monto,
-        movimientos: [],
-    });
-    guardar();
-    cerrarModales();
-    renderizarTodo();
-    mostrarPanel('movimientos');
+    if (await guardarVentana(el('form-fondo'), '/fondos', { tipo: tipoEnCreacion, nombre, cantidad: monto })) {
+        mostrarPanel('movimientos');
+    }
 });
 
-el('form-movimiento').addEventListener('submit', (evento) => {
+el('form-movimiento').addEventListener('submit', async (evento) => {
     evento.preventDefault();
     const fecha = el('movimiento-fecha').value;
     const concepto = el('movimiento-concepto').value.trim();
@@ -550,19 +489,12 @@ el('form-movimiento').addEventListener('submit', (evento) => {
         el('error-movimiento').hidden = false;
         return;
     }
-    fondoDelMovimiento.movimientos.push({
-        id: generarId(),
-        fecha,
-        concepto,
-        monto,
-        direccion: el('movimiento-direccion').value,
+    await guardarVentana(el('form-movimiento'), `/fondos/${fondoDelMovimiento.id}/movimientos`, {
+        fecha, concepto, monto, direccion: el('movimiento-direccion').value,
     });
-    guardar();
-    cerrarModales();
-    renderizarTodo();
 });
 
-el('form-deuda').addEventListener('submit', (evento) => {
+el('form-deuda').addEventListener('submit', async (evento) => {
     evento.preventDefault();
     const fecha = el('deuda-fecha').value;
     const montoTotal = Number(el('deuda-monto').value);
@@ -576,17 +508,12 @@ el('form-deuda').addEventListener('submit', (evento) => {
         el('error-deuda').hidden = false;
         return;
     }
-    estado.deudas.push({
-        id: generarId(),
-        fecha,
-        montoTotal,
-        meIncluyo: el('deuda-me-incluyo').checked,
-        personas: personasNuevaDeuda.map((nombre) => ({ id: generarId(), nombre, pagado: false })),
-    });
-    guardar();
-    cerrarModales();
-    renderizarTodo();
-    mostrarPanel('situacion');
+    const cuerpo = {
+        fecha, montoTotal, meIncluyo: el('deuda-me-incluyo').checked, personas: personasNuevaDeuda,
+    };
+    if (await guardarVentana(el('form-deuda'), '/deudas', cuerpo)) {
+        mostrarPanel('situacion');
+    }
 });
 
 // --- pestañas ------------------------------------------------------------
@@ -609,4 +536,4 @@ function renderizarTodo() {
     renderizarFondos();
 }
 
-renderizarTodo();
+Almacen.cargar(recargar);
