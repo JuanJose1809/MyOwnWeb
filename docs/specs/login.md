@@ -31,7 +31,7 @@ Que cada persona (hasta unas 5, sin límite técnico) tenga su propia cuenta y v
 18. Al iniciar sesión, también con la demo o después de crear una cuenta, se llega al calendario de Pendientes (`/pendientes/calendario.html`). El botón "Entrar" del portafolio lleva a la misma página; sin sesión, pasa primero por el login. La portada pública sigue siendo el portafolio.
 
 ### Envíos desde otras páginas (CSRF)
-19. Todo POST, PUT, PATCH o DELETE debe llevar un token que solo conocen las páginas de esta web, también para iniciar sesión y crear cuenta. Sin token, o con uno falso, el servidor responde 403 y no cambia nada. Al iniciar y al cerrar sesión se entrega un token nuevo, y al entrar también cambia el identificador de la sesión. Si el servidor no cierra la sesión, la página lo avisa y no manda al login.
+19. Todo POST, PUT, PATCH o DELETE debe llevar un token que solo conocen las páginas de esta web, también para iniciar sesión y crear cuenta. Sin token, o con uno falso, el servidor responde 403 y no cambia nada. Al iniciar y al cerrar sesión se entrega un token nuevo, y al entrar también cambia el identificador de la sesión. Si el servidor no cierra la sesión, la página lo avisa y no manda al login. La única excepción es `/api/whatsapp/webhook`, que no viene de un navegador: la protege la firma de Meta (ver whatsapp.md).
 
 ## Propuestas pendientes de tu aprobación
 12. La sesión dura mientras el navegador esté abierto (cookie de sesión); no hay "recordarme" por ahora.

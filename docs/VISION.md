@@ -27,6 +27,7 @@ Página personal para registrar gym, hábitos, pendientes y finanzas. También e
 - Base de datos de producción en Neon y aplicación en Render. En desarrollo, PostgreSQL local en Docker.
 
 ### 3. WhatsApp
+- Cubre gym, pendientes, hábitos y finanzas.
 - Bot de menú: se responde con números y el bot pregunta el siguiente dato. Sin IA, para no pagar.
 - Ejemplo: hola → 1. Gym → 2. Pecho → muestra la última vez → 1. Press banca → "135 135 140" → guardado.
 - En gym, todas las series de un ejercicio se envían en un solo mensaje, para gastar menos mensajes.
