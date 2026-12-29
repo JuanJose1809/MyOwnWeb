@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Hábitos</title>
+    <link rel="stylesheet" href="/base.css">
+    <link rel="stylesheet" href="/menu/menu.css">
+    <link rel="stylesheet" href="/habitos/habitos.css">
+</head>
+<body>
+<button type="button" id="boton-toggle-menu" class="boton-toggle-menu" aria-label="Plegar o desplegar el menú">☰</button>
+<aside class="barra-lateral">
+    <div class="barra-lateral-logo">JJ</div>
+    <nav class="barra-lateral-nav">
+        <a href="/pendientes/index.html" class="item-menu">Pendientes</a>
+        <a href="/habitos/index.html" class="item-menu activo">Hábitos</a>
+        <a href="/finanzas/index.html" class="item-menu">Finanzas <small>próximamente</small></a>
+        <a href="/gym/index.html" class="item-menu">Gym</a>
+    </nav>
+    <button type="button" id="boton-logout" class="boton-logout">Cerrar sesión</button>
+</aside>
+
+<header>
+    <h1>Hábitos</h1>
+</header>
+
+<main>
+    <div class="mes-nav">
+        <button type="button" id="mes-anterior" aria-label="Mes anterior">‹</button>
+        <h2 id="titulo-mes"></h2>
+        <button type="button" id="mes-siguiente" aria-label="Mes siguiente">›</button>
+    </div>
+
+    <section class="seccion-habitos">
+        <h2>DAILY</h2>
+        <div class="contenedor-tabla">
+            <table class="tabla-habitos">
+                <thead>
+                    <tr id="cabecera-daily"></tr>
+                </thead>
+                <tbody id="cuerpo-daily"></tbody>
+            </table>
+        </div>
+        <form class="form-habito" id="form-daily">
+            <input type="text" id="nuevo-daily" placeholder="Nombre del hábito">
+            <input type="number" id="nuevo-daily-meta" placeholder="Meta" min="0">
+            <button type="submit">+</button>
+        </form>
+    </section>
+
+    <div class="secciones-abajo">
+        <section class="seccion-habitos">
+            <h2>WEEKLY</h2>
+            <div class="contenedor-tabla">
+                <table class="tabla-habitos">
+                    <thead>
+                        <tr>
+                            <th class="col-nombre">Hábito</th>
+                            <th>1</th>
+                            <th>2</th>
+                            <th>3</th>
+                            <th>4</th>
+                            <th>5</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpo-semanal"></tbody>
+                </table>
+            </div>
+            <form class="form-habito" id="form-semanal">
+                <input type="text" id="nuevo-semanal" placeholder="Nombre del hábito">
+                <button type="submit">+</button>
+            </form>
+        </section>
+
+        <section class="seccion-habitos">
+            <h2>MONTHLY</h2>
+            <div class="contenedor-tabla">
+                <table class="tabla-habitos">
+                    <thead>
+                        <tr>
+                            <th class="col-nombre">Hábito</th>
+                            <th>Mes</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpo-mensual"></tbody>
+                </table>
+            </div>
+            <form class="form-habito" id="form-mensual">
+                <input type="text" id="nuevo-mensual" placeholder="Nombre del hábito">
+                <button type="submit">+</button>
+            </form>
+        </section>
+
+        <section class="seccion-habitos">
+            <h2>NOTES</h2>
+            <textarea class="notas-mes" id="notas-mes" placeholder="Notas del mes..."></textarea>
+        </section>
+    </div>
+</main>
+
+<script src="/menu/menu.js"></script>
+<script src="/habitos/habitos.js"></script>
+</body>
+</html>

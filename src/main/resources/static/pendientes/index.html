@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pendientes - Sin fecha</title>
+    <link rel="stylesheet" href="/base.css">
+    <link rel="stylesheet" href="/menu/menu.css">
+    <link rel="stylesheet" href="/pendientes/pendientes.css">
+</head>
+<body>
+<button type="button" id="boton-toggle-menu" class="boton-toggle-menu" aria-label="Plegar o desplegar el menú">☰</button>
+<aside class="barra-lateral">
+    <div class="barra-lateral-logo">JJ</div>
+    <nav class="barra-lateral-nav">
+        <a href="/pendientes/index.html" class="item-menu activo">Pendientes</a>
+        <a href="/habitos/index.html" class="item-menu">Hábitos</a>
+        <a href="/finanzas/index.html" class="item-menu">Finanzas <small>próximamente</small></a>
+        <a href="/gym/index.html" class="item-menu">Gym</a>
+    </nav>
+    <button type="button" id="boton-logout" class="boton-logout">Cerrar sesión</button>
+</aside>
+
+<header>
+    <h1>Pendientes</h1>
+    <nav>
+        <a href="/pendientes/calendario.html">Con fecha</a>
+        <a href="/pendientes/index.html" class="activo">Sin fecha</a>
+    </nav>
+</header>
+
+<main>
+    <div class="panel-pendientes">
+        <section class="caja caja-estudio">
+            <div class="caja-titulo">
+                <h2 id="titulo-estudio" contenteditable="true" spellcheck="false">Estudio</h2>
+            </div>
+            <div class="lista-items" id="lista-estudio"></div>
+            <form class="form-agregar" id="form-estudio">
+                <input type="text" id="nuevo-estudio" placeholder="Agregar...">
+                <button type="submit">+</button>
+            </form>
+        </section>
+
+        <section class="caja caja-interes">
+            <div class="caja-titulo">
+                <h2>Interés</h2>
+            </div>
+            <div class="lista-items" id="lista-interes"></div>
+            <form class="form-agregar form-agregar-numero" id="form-interes">
+                <input type="text" id="nuevo-interes" placeholder="Agregar...">
+                <input type="number" id="nuevo-interes-numero" placeholder="N°" min="1">
+                <button type="submit">+</button>
+            </form>
+        </section>
+
+        <section class="caja caja-proyectos">
+            <div class="caja-titulo">
+                <h2>Proyectos</h2>
+            </div>
+            <div class="lista-items" id="lista-proyectos"></div>
+            <form class="form-agregar form-agregar-numero" id="form-proyectos">
+                <input type="text" id="nuevo-proyecto" placeholder="Agregar...">
+                <input type="number" id="nuevo-proyecto-numero" placeholder="N°" min="1">
+                <button type="submit">+</button>
+            </form>
+        </section>
+
+        <div class="caja-cp-lp">
+            <section class="caja">
+                <div class="caja-titulo">
+                    <h2>Pendientes CP</h2>
+                </div>
+                <div class="lista-items" id="lista-cp"></div>
+                <form class="form-agregar" id="form-cp">
+                    <input type="text" id="nuevo-cp" placeholder="Agregar...">
+                    <button type="submit">+</button>
+                </form>
+            </section>
+
+            <section class="caja">
+                <div class="caja-titulo">
+                    <h2>Pendientes LP</h2>
+                </div>
+                <div class="lista-items" id="lista-lp"></div>
+                <form class="form-agregar" id="form-lp">
+                    <input type="text" id="nuevo-lp" placeholder="Agregar...">
+                    <button type="submit">+</button>
+                </form>
+            </section>
+        </div>
+
+        <section class="caja caja-compras">
+            <div class="caja-titulo">
+                <h2>Compras y Deudas</h2>
+            </div>
+            <div class="compras-columnas" id="lista-compras"></div>
+            <form class="form-agregar-compras" id="form-compras">
+                <input type="text" id="nuevo-compra-nombre" placeholder="Nombre">
+                <input type="number" id="nuevo-compra-precio" placeholder="Precio aprox." min="0" step="0.01">
+                <button type="submit">+</button>
+            </form>
+        </section>
+
+    </div>
+</main>
+
+<script src="/menu/menu.js"></script>
+<script src="/pendientes/pendientes-comun.js"></script>
+<script src="/pendientes/pendientes.js"></script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+.barra-lateral {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 220px;
+    background: var(--card-bg);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 1.25rem;
+    z-index: 30;
+}
+
+.barra-lateral-logo {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), #8b5cf6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: #fff;
+    font-size: 0.85rem;
+    margin-bottom: 1.5rem;
+}
+
+.barra-lateral-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    flex: 1;
+}
+
+.item-menu {
+    display: flex;
+    flex-direction: column;
+    padding: 0.65rem 0.75rem;
+    border-radius: 8px;
+    text-decoration: none;
+    color: var(--text);
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+a.item-menu:hover {
+    background: rgba(59, 130, 246, 0.1);
+}
+
+.item-menu.activo {
+    background: rgba(59, 130, 246, 0.15);
+    color: var(--accent);
+}
+
+.item-menu small {
+    font-size: 0.7rem;
+    font-weight: 400;
+    color: var(--muted);
+}
+
+.boton-logout {
+    margin-top: 1rem;
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.6rem;
+    color: var(--error);
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.85rem;
+}
+
+.boton-logout:hover {
+    border-color: var(--error);
+    background: rgba(248, 113, 113, 0.1);
+}
+
+.boton-toggle-menu {
+    position: fixed;
+    top: 1rem;
+    left: 184px;
+    z-index: 35;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: left 0.15s ease;
+}
+
+.boton-toggle-menu:hover {
+    border-color: var(--accent);
+}
+
+body.menu-colapsado {
+    padding-left: 1.5rem !important;
+}
+
+body.menu-colapsado .barra-lateral {
+    display: none;
+}
+
+body.menu-colapsado .boton-toggle-menu {
+    left: 1rem;
+}

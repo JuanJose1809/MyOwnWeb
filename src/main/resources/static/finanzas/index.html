@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Finanzas</title>
+    <link rel="stylesheet" href="/base.css">
+    <link rel="stylesheet" href="/menu/menu.css">
+    <link rel="stylesheet" href="/finanzas/finanzas.css">
+</head>
+<body>
+<button type="button" id="boton-toggle-menu" class="boton-toggle-menu" aria-label="Plegar o desplegar el menú">☰</button>
+<aside class="barra-lateral">
+    <div class="barra-lateral-logo">JJ</div>
+    <nav class="barra-lateral-nav">
+        <a href="/pendientes/index.html" class="item-menu">Pendientes</a>
+        <a href="/habitos/index.html" class="item-menu">Hábitos</a>
+        <a href="/finanzas/index.html" class="item-menu activo">Finanzas</a>
+        <a href="/gym/index.html" class="item-menu">Gym</a>
+    </nav>
+    <button type="button" id="boton-logout" class="boton-logout">Cerrar sesión</button>
+</aside>
+
+<header>
+    <h1>Finanzas</h1>
+</header>
+
+<main>
+    <div class="pestanas" id="pestanas">
+        <button type="button" data-panel="situacion" class="pestana-activa">Situación actual</button>
+        <button type="button" data-panel="movimientos">Movimientos</button>
+        <button type="button" data-panel="crear">Crear</button>
+    </div>
+
+    <section id="panel-situacion">
+        <div class="totales">
+            <div class="tarjeta-total destacada">
+                <h3>Cálculo actual</h3>
+                <div class="cifra" id="calculo-actual">$0</div>
+                <div class="detalle">Fondos menos gastos acumulados</div>
+            </div>
+            <div class="tarjeta-total">
+                <h3>Cálculo total</h3>
+                <div class="cifra" id="calculo-total">$0</div>
+                <div class="detalle">Incluye lo que está por cobrar</div>
+            </div>
+        </div>
+
+        <section class="caja">
+            <h2>RESUMEN POR TIPO</h2>
+            <div class="desglose" id="desglose"></div>
+        </section>
+
+        <section class="caja">
+            <h2>MANEJAR DEUDAS</h2>
+            <div id="lista-deudas"></div>
+        </section>
+    </section>
+
+    <section id="panel-movimientos" hidden>
+        <section class="caja">
+            <h2>CUENTAS Y FONDOS</h2>
+            <div id="lista-fondos"></div>
+        </section>
+    </section>
+
+    <section id="panel-crear" hidden>
+        <section class="caja">
+            <h2>CREAR</h2>
+            <div class="rejilla-crear">
+                <button type="button" class="tarjeta-crear" data-tipo="cuenta">
+                    <strong>Fondo de cuenta</strong>
+                    <span>Nombre de la cuenta y el dinero que tiene.</span>
+                </button>
+                <button type="button" class="tarjeta-crear" data-tipo="ahorro">
+                    <strong>Fondo de ahorro</strong>
+                    <span>Nombre del ahorro y el dinero guardado.</span>
+                </button>
+                <button type="button" class="tarjeta-crear" data-tipo="gastos">
+                    <strong>Fondo de gastos</strong>
+                    <span>Nombre (ej. tarjeta de crédito) y los gastos acumulados.</span>
+                </button>
+                <button type="button" class="tarjeta-crear" data-tipo="inversiones">
+                    <strong>Fondo de inversiones</strong>
+                    <span>Nombre de la inversión y la cantidad invertida.</span>
+                </button>
+                <button type="button" class="tarjeta-crear" id="crear-deuda">
+                    <strong>Deuda a cobrar</strong>
+                    <span>Fecha, cantidad y a quiénes les vas a cobrar.</span>
+                </button>
+            </div>
+        </section>
+    </section>
+</main>
+
+<div class="fondo-modal" id="fondo-modal" hidden></div>
+
+<div class="modal" id="modal-fondo" role="dialog" aria-modal="true" hidden>
+    <div class="modal-header">
+        <h2 id="titulo-modal-fondo"></h2>
+        <button type="button" class="boton-cerrar-modal" data-cerrar aria-label="Cerrar">✕</button>
+    </div>
+    <form id="form-fondo">
+        <label class="campo">
+            Nombre
+            <input type="text" id="fondo-nombre" required>
+        </label>
+        <label class="campo">
+            <span id="etiqueta-monto">Cantidad</span>
+            <input type="number" id="fondo-monto" step="0.01" required>
+        </label>
+        <p class="modal-error" id="error-fondo" hidden></p>
+        <div class="modal-acciones">
+            <button type="button" class="boton-accion" data-cerrar>Cancelar</button>
+            <button type="submit">Crear</button>
+        </div>
+    </form>
+</div>
+
+<div class="modal" id="modal-movimiento" role="dialog" aria-modal="true" hidden>
+    <div class="modal-header">
+        <h2 id="titulo-modal-movimiento"></h2>
+        <button type="button" class="boton-cerrar-modal" data-cerrar aria-label="Cerrar">✕</button>
+    </div>
+    <form id="form-movimiento">
+        <label class="campo">
+            Fecha
+            <input type="date" id="movimiento-fecha" required>
+        </label>
+        <label class="campo">
+            Concepto
+            <input type="text" id="movimiento-concepto" required>
+        </label>
+        <label class="campo">
+            Monto
+            <input type="number" id="movimiento-monto" min="0" step="0.01" required>
+        </label>
+        <label class="campo">
+            Tipo
+            <select id="movimiento-direccion">
+                <option value="entra">Entra (+)</option>
+                <option value="sale">Sale (−)</option>
+            </select>
+        </label>
+        <p class="modal-error" id="error-movimiento" hidden></p>
+        <div class="modal-acciones">
+            <button type="button" class="boton-accion" data-cerrar>Cancelar</button>
+            <button type="submit">Guardar</button>
+        </div>
+    </form>
+</div>
+
+<div class="modal" id="modal-deuda" role="dialog" aria-modal="true" hidden>
+    <div class="modal-header">
+        <h2>Nueva deuda a cobrar</h2>
+        <button type="button" class="boton-cerrar-modal" data-cerrar aria-label="Cerrar">✕</button>
+    </div>
+    <form id="form-deuda">
+        <label class="campo">
+            Fecha
+            <input type="date" id="deuda-fecha" required>
+        </label>
+        <label class="campo">
+            Cantidad total
+            <input type="number" id="deuda-monto" min="0" step="0.01" required>
+        </label>
+        <div class="campo">
+            Personas a cobrar
+            <div class="fila-agregar-persona">
+                <input type="text" id="deuda-persona" placeholder="Nombre">
+                <button type="button" class="boton-accion" id="agregar-persona">+</button>
+            </div>
+            <ul class="lista-personas" id="lista-personas-nueva"></ul>
+        </div>
+        <label class="campo campo-check">
+            <input type="checkbox" id="deuda-me-incluyo">
+            Incluirme en el reparto (tu parte no se cobra)
+        </label>
+        <p class="modal-error" id="error-deuda" hidden></p>
+        <div class="modal-acciones">
+            <button type="button" class="boton-accion" data-cerrar>Cancelar</button>
+            <button type="submit">Crear</button>
+        </div>
+    </form>
+</div>
+
+<script src="/menu/menu.js"></script>
+<script src="/finanzas/finanzas.js"></script>
+</body>
+</html>

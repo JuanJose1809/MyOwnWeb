@@ -1,0 +1,628 @@
+body {
+    max-width: none;
+}
+
+.panel-pendientes {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.3fr;
+    gap: 1.25rem;
+    align-items: start;
+    width: 100%;
+}
+
+.caja {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+}
+
+.caja-estudio {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.caja-interes {
+    grid-column: 1;
+    grid-row: 2;
+}
+
+.caja-proyectos {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+}
+
+.caja-cp-lp {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    display: flex;
+    gap: 1rem;
+    align-items: start;
+}
+
+.caja-cp-lp .caja {
+    flex: 1;
+    min-width: 0;
+}
+
+.caja-compras {
+    grid-column: 1 / span 3;
+    grid-row: 3;
+    margin-top: 0.5rem;
+}
+
+.boton-historial {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    z-index: 35;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--card-bg);
+    color: var(--text);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.boton-historial:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.modal-historial {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(900px, 94vw);
+    max-height: 85vh;
+    overflow-y: auto;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem;
+    z-index: 61;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+}
+
+.caja-titulo {
+    margin-bottom: 0.75rem;
+}
+
+/* Títulos al doble de tamaño y centrados en la vista sin fecha. */
+.panel-pendientes .caja-titulo h2 {
+    margin: 0;
+    font-size: 1.9rem;
+    text-align: center;
+    text-transform: none;
+    letter-spacing: normal;
+    color: var(--text);
+    outline: none;
+    border-bottom: 1px dashed transparent;
+}
+
+.caja-titulo h2[contenteditable="true"]:hover,
+.caja-titulo h2[contenteditable="true"]:focus {
+    border-bottom-color: var(--border);
+}
+
+.lista-items {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin-bottom: 0.75rem;
+}
+
+.item-fila {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.65rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-bottom);
+}
+
+/* El texto del pendiente se ve completo: nunca se corta, la caja crece. */
+.item-titulo {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 1.3rem;
+    line-height: 1.3;
+    min-width: 0;
+    flex: 1;
+}
+
+.item-borrado .item-titulo {
+    text-decoration: line-through;
+    color: var(--muted);
+}
+
+.item-precio {
+    color: var(--muted);
+    font-size: 1.1rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.item-acciones {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+    align-self: flex-start;
+}
+
+.item-marcar {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 0.85rem;
+    line-height: 1;
+    padding: 0.2rem 0.4rem;
+}
+
+.item-marcar:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.item-borrado .item-marcar {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+/* La X de eliminar solo aparece con el cursor encima de la fila. */
+.item-borrar {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 0.95rem;
+    line-height: 1;
+    padding: 0.2rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s ease;
+}
+
+.item-fila:hover .item-borrar,
+.pendiente-fecha-fila:hover .item-borrar {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.item-borrar:hover {
+    color: var(--error);
+}
+
+.contador {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    flex-shrink: 0;
+}
+
+.contador button {
+    width: 26px;
+    height: 26px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    line-height: 1;
+}
+
+.contador button:hover {
+    border-color: var(--accent);
+}
+
+.contador-numero {
+    min-width: 1.5rem;
+    text-align: center;
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+/* El formulario de agregar solo aparece con el cursor encima de su caja. */
+.form-agregar,
+.form-agregar-compras {
+    display: flex;
+    gap: 0.4rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s ease;
+}
+
+.caja:hover .form-agregar,
+.caja:hover .form-agregar-compras,
+.form-agregar:focus-within,
+.form-agregar-compras:focus-within {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.form-agregar input {
+    flex: 1;
+    min-width: 0;
+}
+
+.form-agregar button[type="submit"],
+.form-agregar-compras button[type="submit"] {
+    padding: 0.5rem 0.75rem;
+}
+
+.form-agregar-numero input[type="text"] {
+    flex: 2;
+}
+
+.form-agregar-numero input[type="number"] {
+    flex: 1;
+    min-width: 70px;
+}
+
+.compras-columnas {
+    column-gap: 1.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.compras-columnas.dos-columnas {
+    column-count: 2;
+    column-fill: auto;
+}
+
+.compras-columnas .item-fila {
+    break-inside: avoid;
+    margin-bottom: 0.4rem;
+}
+
+.form-agregar-compras {
+    flex-wrap: wrap;
+}
+
+.form-agregar-compras input[type="text"] {
+    flex: 2;
+    min-width: 120px;
+}
+
+.form-agregar-compras input[type="number"] {
+    flex: 1;
+    min-width: 90px;
+}
+
+/* --- historial --- */
+
+.historial-controles {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+}
+
+.historial-filtros {
+    display: flex;
+    gap: 0.4rem;
+}
+
+.historial-filtros button {
+    padding: 0.4rem 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--bg-bottom);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+
+.historial-filtros button:hover {
+    border-color: var(--accent);
+}
+
+.historial-filtros button.filtro-activo {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 600;
+}
+
+.historial-mes-label {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.historial-mes-label select {
+    padding: 0.4rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-bottom);
+    color: var(--text);
+    font-size: 0.9rem;
+}
+
+.historial-columnas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.25rem;
+}
+
+.historial-columna h3 {
+    margin: 0 0 0.6rem;
+    font-size: 0.95rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.historial-fila {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    padding: 0.45rem 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-bottom);
+    margin-bottom: 0.4rem;
+}
+
+.historial-grupo {
+    font-size: 0.75rem;
+    color: var(--muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.historial-texto {
+    flex: 1;
+    font-size: 1.1rem;
+    text-decoration: line-through;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+.historial-urgencia {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--accent);
+    flex-shrink: 0;
+}
+
+.historial-vacio {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin: 0;
+}
+
+/* --- calendario --- */
+
+.caja-calendario {
+    width: 100%;
+}
+
+.calendario-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.calendario-titulo {
+    text-transform: capitalize;
+    font-weight: 700;
+    font-size: 1.4rem;
+    margin: 0;
+    color: var(--text);
+    letter-spacing: normal;
+}
+
+.calendario-nav button {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-bottom);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 1.1rem;
+    line-height: 1;
+}
+
+.calendario-nav button:hover {
+    border-color: var(--accent);
+}
+
+.calendario-cabecera,
+.calendario-grilla {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.5rem;
+}
+
+.calendario-cabecera {
+    margin-bottom: 0.5rem;
+}
+
+.calendario-cabecera span {
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.dia-calendario {
+    aspect-ratio: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    padding: 0.5rem;
+    border-radius: 8px;
+    background: var(--bg-bottom);
+    border: 1px solid var(--border);
+    font-size: 0.95rem;
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.dia-calendario:hover {
+    border-color: var(--accent);
+}
+
+.dia-relleno {
+    background: transparent;
+    border-color: transparent;
+    cursor: default;
+}
+
+.dia-hoy {
+    border-color: var(--accent);
+}
+
+.dia-numero {
+    font-weight: 600;
+}
+
+.dia-hoy .dia-numero {
+    color: var(--accent);
+}
+
+.dia-indicador {
+    display: flex;
+    gap: 0.2rem;
+    flex-wrap: wrap;
+}
+
+.punto-pendiente {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+}
+
+.punto-pendiente.punto-borrado {
+    background: var(--muted);
+}
+
+/* --- ventana emergente del día --- */
+
+.fondo-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 60;
+}
+
+.modal-dia {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(560px, 92vw);
+    max-height: 85vh;
+    overflow-y: auto;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem;
+    z-index: 61;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.modal-header h2 {
+    margin: 0;
+    font-size: 1.3rem;
+    color: var(--text);
+    text-transform: capitalize;
+    letter-spacing: normal;
+}
+
+.boton-cerrar-modal {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-size: 1.2rem;
+    cursor: pointer;
+    line-height: 1;
+}
+
+.boton-cerrar-modal:hover {
+    color: var(--text);
+}
+
+/* Dentro del modal el formulario está siempre visible. */
+.modal-dia .form-agregar {
+    opacity: 1;
+    pointer-events: auto;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 1rem;
+}
+
+.modal-dia label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+.modal-dia input[type="text"] {
+    min-width: 220px;
+}
+
+.modal-dia input[type="number"] {
+    min-width: 90px;
+}
+
+.modal-vacio {
+    color: var(--muted);
+    font-size: 0.95rem;
+    margin: 0;
+}
+
+.pendiente-fecha-fila {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-bottom);
+}
+
+.pendiente-fecha-concepto {
+    flex: 1;
+    font-size: 1.3rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.item-borrado .pendiente-fecha-concepto {
+    text-decoration: line-through;
+    color: var(--muted);
+}
+
+.pendiente-fecha-urgencia {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--accent);
+    white-space: nowrap;
+    flex-shrink: 0;
+}

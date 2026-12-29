@@ -1,0 +1,97 @@
+/* Gym es una columna angosta y centrada en el espacio que deja el menú. */
+body {
+    max-width: none;
+}
+
+header,
+main {
+    max-width: 620px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+header {
+    justify-content: center;
+}
+
+h2 {
+    text-align: center;
+}
+
+section > p {
+    text-align: center;
+}
+
+.lista-botones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+}
+
+form {
+    justify-content: center;
+}
+
+#series-registradas,
+#ultimo-entrenamiento-lista {
+    text-align: center;
+}
+
+#mensaje-error {
+    text-align: center;
+}
+
+.lista-botones button {
+    padding: 0.5rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--bg-bottom);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.lista-botones button:hover {
+    border-color: var(--accent);
+}
+
+.lista-botones button.elegido {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+}
+
+.serie-fila {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    justify-content: space-between;
+    background: var(--bg-bottom);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.5rem 0.75rem;
+}
+
+.serie-fila button {
+    padding: 0.3rem 0.65rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    font-size: 0.8rem;
+}
+
+.serie-fila button:hover {
+    border-color: var(--accent);
+}
+
+.confirmar-borrado {
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+    color: var(--muted);
+    font-size: 0.85rem;
+}

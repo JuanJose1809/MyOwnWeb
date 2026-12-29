@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pendientes - Con fecha</title>
+    <link rel="stylesheet" href="/base.css">
+    <link rel="stylesheet" href="/menu/menu.css">
+    <link rel="stylesheet" href="/pendientes/pendientes.css">
+</head>
+<body>
+<button type="button" id="boton-toggle-menu" class="boton-toggle-menu" aria-label="Plegar o desplegar el menú">☰</button>
+<aside class="barra-lateral">
+    <div class="barra-lateral-logo">JJ</div>
+    <nav class="barra-lateral-nav">
+        <a href="/pendientes/index.html" class="item-menu activo">Pendientes</a>
+        <a href="/habitos/index.html" class="item-menu">Hábitos</a>
+        <a href="/finanzas/index.html" class="item-menu">Finanzas <small>próximamente</small></a>
+        <a href="/gym/index.html" class="item-menu">Gym</a>
+    </nav>
+    <button type="button" id="boton-logout" class="boton-logout">Cerrar sesión</button>
+</aside>
+
+<header>
+    <h1>Pendientes</h1>
+    <nav>
+        <a href="/pendientes/calendario.html" class="activo">Con fecha</a>
+        <a href="/pendientes/index.html">Sin fecha</a>
+    </nav>
+</header>
+
+<main>
+    <section class="caja caja-calendario">
+        <div class="calendario-nav">
+            <button type="button" id="mes-anterior" aria-label="Mes anterior">‹</button>
+            <h2 id="calendario-titulo" class="calendario-titulo"></h2>
+            <button type="button" id="mes-siguiente" aria-label="Mes siguiente">›</button>
+        </div>
+        <div class="calendario-cabecera">
+            <span>Dom</span>
+            <span>Lun</span>
+            <span>Mar</span>
+            <span>Mié</span>
+            <span>Jue</span>
+            <span>Vie</span>
+            <span>Sáb</span>
+        </div>
+        <div class="calendario-grilla" id="calendario-grilla"></div>
+    </section>
+
+</main>
+
+<div class="fondo-modal" id="fondo-modal" hidden></div>
+<div class="modal-dia" id="modal-dia" role="dialog" aria-modal="true" hidden>
+    <div class="modal-header">
+        <h2 id="modal-titulo"></h2>
+        <button type="button" id="cerrar-modal" class="boton-cerrar-modal" aria-label="Cerrar">✕</button>
+    </div>
+
+    <div class="lista-items" id="modal-lista"></div>
+
+    <form class="form-agregar" id="form-pendiente-fecha">
+        <label>
+            Concepto
+            <input type="text" id="concepto-pendiente" placeholder="¿Qué hay que hacer?" required>
+        </label>
+        <label>
+            Urgencia (1-10)
+            <input type="number" id="urgencia-pendiente" min="1" max="10" required>
+        </label>
+        <button type="submit">+</button>
+    </form>
+</div>
+
+<script src="/menu/menu.js"></script>
+<script src="/pendientes/pendientes-comun.js"></script>
+<script src="/pendientes/calendario.js"></script>
+</body>
+</html>

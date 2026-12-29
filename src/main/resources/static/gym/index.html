@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Gym - Registrar</title>
+    <link rel="stylesheet" href="/base.css">
+    <link rel="stylesheet" href="/gym/gym.css">
+    <link rel="stylesheet" href="/menu/menu.css">
+</head>
+<body>
+<button type="button" id="boton-toggle-menu" class="boton-toggle-menu" aria-label="Plegar o desplegar el menú">☰</button>
+<aside class="barra-lateral">
+    <div class="barra-lateral-logo">JJ</div>
+    <nav class="barra-lateral-nav">
+        <a href="/pendientes/index.html" class="item-menu">Pendientes</a>
+        <a href="/habitos/index.html" class="item-menu">Hábitos</a>
+        <a href="/finanzas/index.html" class="item-menu">Finanzas <small>próximamente</small></a>
+        <a href="/gym/index.html" class="item-menu activo">Gym</a>
+    </nav>
+    <button type="button" id="boton-logout" class="boton-logout">Cerrar sesión</button>
+</aside>
+
+<header>
+    <h1>Gym</h1>
+    <nav>
+        <a href="/gym/index.html" class="activo">Registrar</a>
+        <a href="/gym/historial.html">Historial</a>
+    </nav>
+</header>
+
+<main>
+    <section>
+        <label for="fecha">Fecha</label>
+        <input type="date" id="fecha">
+    </section>
+
+    <section>
+        <h2>Grupo muscular</h2>
+        <div id="grupos-musculares" class="lista-botones"></div>
+    </section>
+
+    <section id="seccion-ultimo-entrenamiento" hidden>
+        <h2>Última vez que entrenaste este grupo</h2>
+        <p id="ultimo-entrenamiento-vacio" hidden>Nunca has entrenado este grupo.</p>
+        <ul id="ultimo-entrenamiento-lista"></ul>
+    </section>
+
+    <section id="seccion-ejercicio" hidden>
+        <h2>Ejercicio</h2>
+        <div id="ejercicios" class="lista-botones"></div>
+
+        <form id="form-nuevo-ejercicio">
+            <input type="text" id="nombre-nuevo-ejercicio" placeholder="Nombre de un ejercicio nuevo">
+            <button type="submit">Crear ejercicio</button>
+        </form>
+    </section>
+
+    <section id="seccion-serie" hidden>
+        <h2>Registrar serie</h2>
+        <p>Ejercicio: <strong id="ejercicio-elegido"></strong></p>
+        <form id="form-serie">
+            <label for="peso">Peso (libras)</label>
+            <input type="number" id="peso" min="0" step="0.5" required>
+            <button type="submit">Agregar serie</button>
+        </form>
+    </section>
+
+    <section>
+        <h2>Series registradas hoy</h2>
+        <ul id="series-registradas"></ul>
+    </section>
+
+    <p id="mensaje-error" class="error" hidden></p>
+</main>
+
+<script src="/menu/menu.js"></script>
+<script src="/gym/gym.js"></script>
+</body>
+</html>

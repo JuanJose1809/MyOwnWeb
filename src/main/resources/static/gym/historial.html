@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Gym - Historial</title>
+    <link rel="stylesheet" href="/base.css">
+    <link rel="stylesheet" href="/gym/gym.css">
+    <link rel="stylesheet" href="/menu/menu.css">
+</head>
+<body>
+<button type="button" id="boton-toggle-menu" class="boton-toggle-menu" aria-label="Plegar o desplegar el menú">☰</button>
+<aside class="barra-lateral">
+    <div class="barra-lateral-logo">JJ</div>
+    <nav class="barra-lateral-nav">
+        <a href="/pendientes/index.html" class="item-menu">Pendientes</a>
+        <a href="/habitos/index.html" class="item-menu">Hábitos</a>
+        <a href="/finanzas/index.html" class="item-menu">Finanzas <small>próximamente</small></a>
+        <a href="/gym/index.html" class="item-menu activo">Gym</a>
+    </nav>
+    <button type="button" id="boton-logout" class="boton-logout">Cerrar sesión</button>
+</aside>
+
+<header>
+    <h1>Gym</h1>
+    <nav>
+        <a href="/gym/index.html">Registrar</a>
+        <a href="/gym/historial.html" class="activo">Historial</a>
+    </nav>
+</header>
+
+<main>
+    <p id="mensaje-error" class="error" hidden></p>
+    <div id="historial"></div>
+</main>
+
+<script src="/menu/menu.js"></script>
+<script src="/gym/historial.js"></script>
+</body>
+</html>

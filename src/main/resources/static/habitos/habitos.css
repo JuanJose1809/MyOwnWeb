@@ -1,0 +1,285 @@
+body {
+    max-width: none;
+}
+
+.mes-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+}
+
+.mes-nav h2 {
+    margin: 0;
+    font-size: 1.4rem;
+    color: var(--text);
+    text-transform: capitalize;
+    letter-spacing: normal;
+    min-width: 200px;
+}
+
+.mes-nav button {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-bottom);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 1.1rem;
+    line-height: 1;
+}
+
+.mes-nav button:hover {
+    border-color: var(--accent);
+}
+
+.seccion-habitos {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.25rem;
+}
+
+.seccion-habitos > h2 {
+    margin: 0 0 0.9rem;
+    font-size: 1rem;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+}
+
+.contenedor-tabla {
+    overflow-x: auto;
+}
+
+.tabla-habitos {
+    border-collapse: collapse;
+}
+
+.tabla-habitos td,
+.tabla-habitos th {
+    padding: 2px;
+}
+
+.tabla-habitos th {
+    font-size: 0.7rem;
+    color: var(--muted);
+    font-weight: 600;
+    text-align: center;
+    padding-bottom: 0.4rem;
+}
+
+.tabla-habitos th.col-nombre {
+    text-align: left;
+    min-width: 150px;
+}
+
+.tabla-habitos th.col-sum {
+    min-width: 100px;
+}
+
+/*
+ * Sum / Meta y la X quedan pegadas a la derecha: si el mes no cabe a lo ancho
+ * y hay que desplazar los días, el total sigue a la vista.
+ */
+.tabla-habitos th.col-sum,
+.tabla-habitos td.celda-sum {
+    position: sticky;
+    right: 30px;
+    background: var(--card-bg);
+    z-index: 2;
+}
+
+.tabla-habitos td.celda-acciones,
+.tabla-habitos thead th:last-child {
+    position: sticky;
+    right: 0;
+    background: var(--card-bg);
+    z-index: 2;
+}
+
+.celda-nombre input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    font-size: 0.95rem;
+    padding: 0.25rem 0;
+}
+
+.celda-nombre input:focus {
+    outline: none;
+    border-bottom-color: var(--accent);
+}
+
+/* Tres estados por clic: vacío → ✓ (cumplido) → ✗ (no cumplido). */
+.celda-dia {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--bg-bottom);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 0.8rem;
+    line-height: 1;
+    padding: 0;
+}
+
+.celda-dia:hover {
+    border-color: var(--accent);
+}
+
+.celda-dia.check {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+}
+
+.celda-dia.equis {
+    background: transparent;
+    border-color: var(--error);
+    color: var(--error);
+}
+
+.celda-dia.es-hoy {
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.45);
+}
+
+.celda-sum {
+    white-space: nowrap;
+    text-align: center;
+}
+
+.sum-total {
+    font-weight: 700;
+    font-size: 0.95rem;
+}
+
+.sum-separador {
+    color: var(--muted);
+    margin: 0 0.2rem;
+}
+
+/*
+ * Se ve como texto normal; solo parece campo al pasar el cursor o al editar.
+ * Lleva el selector completo para ganarle en especificidad a la regla
+ * input[type="number"] de base.css.
+ */
+.celda-sum input.sum-meta {
+    width: 52px;
+    padding: 0.2rem 0.25rem;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text);
+    font-size: 0.95rem;
+    font-weight: 700;
+    text-align: center;
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+.sum-meta::-webkit-outer-spin-button,
+.sum-meta::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.celda-sum:hover input.sum-meta,
+.celda-sum input.sum-meta:focus {
+    border-color: var(--border);
+    background: var(--bg-bottom);
+}
+
+.celda-sum input.sum-meta:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
+.celda-acciones {
+    width: 28px;
+}
+
+.fila-habito .borrar-habito {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 0.9rem;
+    line-height: 1;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s ease;
+}
+
+.fila-habito:hover .borrar-habito {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.fila-habito .borrar-habito:hover {
+    color: var(--error);
+}
+
+/* Igual que en Pendientes: agregar solo aparece con el cursor en la sección. */
+.form-habito {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.9rem;
+    flex-wrap: wrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s ease;
+}
+
+.seccion-habitos:hover .form-habito,
+.form-habito:focus-within {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.form-habito input[type="text"] {
+    min-width: 200px;
+}
+
+.form-habito input[type="number"] {
+    width: 90px;
+}
+
+.secciones-abajo {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.25rem;
+    align-items: start;
+}
+
+.secciones-abajo .seccion-habitos {
+    margin-bottom: 0;
+}
+
+.notas-mes {
+    width: 100%;
+    min-height: 140px;
+    resize: vertical;
+    padding: 0.6rem 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-bottom);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.95rem;
+}
+
+.notas-mes:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
+.seccion-vacia {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin: 0;
+}
