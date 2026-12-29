@@ -494,3 +494,66 @@ body {
     font-size: 0.85rem;
     margin: 0.5rem 0 0;
 }
+
+/* --- importar extracto --- */
+
+.modal-ancho {
+    width: min(960px, 94vw);
+}
+
+.form-importar {
+    display: block;
+    color-scheme: dark;
+}
+
+.form-importar[hidden] {
+    display: none;
+}
+
+.form-importar select,
+.tabla-importar input[type="text"] {
+    width: 100%;
+}
+
+.tabla-importar {
+    max-height: 40vh;
+    overflow: auto;
+    margin: 0.75rem 0 1rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.tabla-importar table {
+    width: 100%;
+    min-width: 680px;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+.tabla-importar th,
+.tabla-importar td {
+    padding: 0.4rem 0.6rem;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.tabla-importar th {
+    position: sticky;
+    top: 0;
+    background: var(--card-bg);
+    color: var(--muted);
+}
+
+.tabla-importar td:nth-child(3) {
+    width: 45%;
+}
+
+.tabla-importar .excluido {
+    opacity: 0.55;
+}
+
+.estado-parecido,
+.estado-repetido {
+    color: #fbbf24;
+}

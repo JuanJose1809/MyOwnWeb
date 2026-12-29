@@ -1,6 +1,7 @@
 package io.github.juanjose1809.webpersonal.finanzas;
 
 import io.github.juanjose1809.webpersonal.auth.Usuario;
+import io.github.juanjose1809.webpersonal.comun.Validar;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -70,6 +71,11 @@ public class Fondo {
     /** Lo que se puso al crearlo, más lo que entró, menos lo que salió. */
     public BigDecimal getSaldo() {
         return movimientos.stream().map(Movimiento::getEfecto).reduce(montoInicial, BigDecimal::add);
+    }
+
+    /** Cambia la cantidad inicial, y no los movimientos, para que el saldo quede en ese valor. */
+    void cuadrarSaldo(BigDecimal saldo) {
+        montoInicial = Validar.dinero(montoInicial.add(saldo.subtract(getSaldo())), "La cantidad inicial");
     }
 
     public Long getId() {

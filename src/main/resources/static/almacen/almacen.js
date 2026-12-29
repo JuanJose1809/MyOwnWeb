@@ -99,6 +99,28 @@ const Almacen = (function () {
         }
     }
 
+    /** POST que solo consulta, porque lo que manda no cabe en la dirección. Si falla, lanza el motivo. */
+    async function consultar(ruta, cuerpo) {
+        let respuesta;
+        try {
+            respuesta = await enviarConToken(ruta, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(cuerpo),
+            });
+        } catch (error) {
+            throw new Error('No hay conexión con el servidor.');
+        }
+        if (respuesta.status === 401) {
+            throw new Error('Tu sesión se cerró. Entra de nuevo.');
+        }
+        const datos = await respuesta.json().catch(() => ({}));
+        if (!respuesta.ok) {
+            throw new Error(datos.mensaje || 'No se pudo leer el archivo.');
+        }
+        return datos;
+    }
+
     let cola = Promise.resolve();
     let enCola = 0;
     let recargaPendiente = false;
@@ -189,6 +211,7 @@ const Almacen = (function () {
         datosDelNavegador,
         marcarDescargado,
         pedir,
+        consultar,
         cambiar,
         cargar,
     };
