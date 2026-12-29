@@ -1,6 +1,6 @@
 const el = (id) => document.getElementById(id);
 
-const CLAVE = 'habitos';
+const RUTA = '/api/habitos';
 
 const NOMBRES_MES = [
     'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
@@ -8,65 +8,66 @@ const NOMBRES_MES = [
 ];
 
 /** Clic sobre una casilla: vacío → cumplido → no cumplido → vacío. */
-const SIGUIENTE_ESTADO = { vacio: 'check', check: 'equis', equis: 'vacio' };
-const SIMBOLO = { vacio: '', check: '✓', equis: '✗' };
+const SIGUIENTE_ESTADO = { VACIO: 'CUMPLIDO', CUMPLIDO: 'NO_CUMPLIDO', NO_CUMPLIDO: 'VACIO' };
+const SIMBOLO = { VACIO: '', CUMPLIDO: '✓', NO_CUMPLIDO: '✗' };
+const CLASE = { VACIO: '', CUMPLIDO: 'check', NO_CUMPLIDO: 'equis' };
 
 const CASILLAS_SEMANALES = 5;
 const CASILLAS_MENSUALES = 1;
 
 let mesVisible = new Date();
 
-function generarId() {
-    return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
 function claveDeMes(fecha) {
     return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}`;
 }
 
-const todo = Almacen.leer(CLAVE) || {};
+/** La hoja del mes visible, tal como la dio el servidor. */
+let hoja = { guardada: true, notas: '', habitos: [] };
 
-function restaurar() {
-    Object.keys(todo).forEach((mes) => delete todo[mes]);
-    Object.assign(todo, Almacen.leer(CLAVE));
-    renderizarTodo();
+function rutaDelMes() {
+    return `${RUTA}/meses/${claveDeMes(mesVisible)}`;
 }
 
-function guardar() {
-    if (Almacen.rechazarEnDemo(restaurar)) {
-        return;
+/** Devuelve false si mientras cargaba se cambió de mes: esa respuesta ya no sirve. */
+async function traerHoja() {
+    const ruta = rutaDelMes();
+    const respuesta = await Almacen.pedir(ruta);
+    if (ruta !== rutaDelMes()) {
+        return false;
     }
-    Almacen.escribir(CLAVE, todo);
+    hoja = respuesta;
+    return true;
+}
+
+async function recargar() {
+    if (await traerHoja()) {
+        renderizarTodo();
+    }
 }
 
 /**
- * Cada mes es su propia hoja. Si el mes todavía no existe, se copian los
- * nombres y metas del mes anterior más reciente con las casillas en blanco,
- * para no volver a escribir los mismos hábitos cada mes.
+ * Cada mes es su propia hoja. La primera vez que se abre un mes, el servidor la
+ * crea con los nombres y metas del mes anterior. Si no hay nada que copiar, no
+ * se crea hasta que se escriba algo. La demo solo ve cómo quedaría.
  */
-function datosDelMes() {
-    const clave = claveDeMes(mesVisible);
-    if (!todo[clave]) {
-        const anteriores = Object.keys(todo).filter((k) => k < clave).sort();
-        const base = anteriores.length ? todo[anteriores[anteriores.length - 1]] : null;
-        const copiar = (lista) => (lista || []).map((h) => ({
-            id: generarId(),
-            nombre: h.nombre,
-            meta: h.meta,
-            marcas: {},
-        }));
-        todo[clave] = {
-            daily: base ? copiar(base.daily) : [],
-            semanal: base ? copiar(base.semanal) : [],
-            mensual: base ? copiar(base.mensual) : [],
-            notas: '',
-        };
-        // Una hoja en blanco no se guarda hasta que se escriba algo en ella.
-        if (base) {
-            Almacen.escribir(CLAVE, todo);
-        }
+async function abrirMes() {
+    if (!await traerHoja()) {
+        return;
     }
-    return todo[clave];
+    if (!hoja.guardada && hoja.habitos.length > 0 && !Almacen.esDemo()) {
+        await Almacen.cambiar('POST', rutaDelMes(), undefined, recargar);
+        return;
+    }
+    renderizarTodo();
+}
+
+/** Para lo que ya se ve en la pantalla: solo se recarga si el servidor lo rechaza. */
+function guardarHabito(habito, metodo, ruta, cuerpo) {
+    return Almacen.cambiar(metodo, `${RUTA}/${habito.id}${ruta}`, cuerpo, recargar, { soloSiFalla: true });
+}
+
+function deTipo(tipo) {
+    return hoja.habitos.filter((habito) => habito.tipo === tipo);
 }
 
 function diasDelMes() {
@@ -80,25 +81,21 @@ function esHoy(dia) {
         && hoy.getDate() === dia;
 }
 
-function celdaMarca(habito, llave, resaltar) {
+function celdaMarca(habito, casilla, resaltar) {
     const celda = document.createElement('td');
     const boton = document.createElement('button');
     boton.type = 'button';
-    const estado = habito.marcas[llave] || 'vacio';
-    boton.className = estado === 'vacio' ? 'celda-dia' : `celda-dia ${estado}`;
+    const estado = habito.marcas[casilla] || 'VACIO';
+    boton.className = estado === 'VACIO' ? 'celda-dia' : `celda-dia ${CLASE[estado]}`;
     if (resaltar) {
         boton.classList.add('es-hoy');
     }
     boton.textContent = SIMBOLO[estado];
     boton.addEventListener('click', () => {
         const siguiente = SIGUIENTE_ESTADO[estado];
-        if (siguiente === 'vacio') {
-            delete habito.marcas[llave];
-        } else {
-            habito.marcas[llave] = siguiente;
-        }
-        guardar();
+        habito.marcas[casilla] = siguiente;
         renderizarTodo();
+        guardarHabito(habito, 'PUT', `/marcas/${casilla}`, { estado: siguiente });
     });
     celda.appendChild(boton);
     return celda;
@@ -111,15 +108,18 @@ function celdaNombre(habito) {
     campo.type = 'text';
     campo.value = habito.nombre;
     campo.addEventListener('change', () => {
-        habito.nombre = campo.value.trim() || habito.nombre;
-        guardar();
-        renderizarTodo();
+        const nombre = campo.value.trim();
+        if (nombre) {
+            habito.nombre = nombre;
+            guardarHabito(habito, 'PUT', '/nombre', { nombre });
+        }
+        campo.value = habito.nombre;
     });
     celda.appendChild(campo);
     return celda;
 }
 
-function celdaEliminar(lista, habito) {
+function celdaEliminar(habito) {
     const celda = document.createElement('td');
     celda.className = 'celda-acciones';
     const boton = document.createElement('button');
@@ -128,19 +128,15 @@ function celdaEliminar(lista, habito) {
     boton.textContent = '✕';
     boton.title = 'Eliminar hábito';
     boton.addEventListener('click', () => {
-        const indice = lista.indexOf(habito);
-        if (indice >= 0) {
-            lista.splice(indice, 1);
-            guardar();
-            renderizarTodo();
-        }
+        hoja.habitos = hoja.habitos.filter((otro) => otro !== habito);
+        renderizarTodo();
+        guardarHabito(habito, 'DELETE', '');
     });
     celda.appendChild(boton);
     return celda;
 }
 
 function renderizarDaily() {
-    const datos = datosDelMes();
     const dias = diasDelMes();
 
     const cabecera = el('cabecera-daily');
@@ -163,13 +159,13 @@ function renderizarDaily() {
     const cuerpo = el('cuerpo-daily');
     cuerpo.innerHTML = '';
 
-    datos.daily.forEach((habito) => {
+    deTipo('DIARIO').forEach((habito) => {
         const fila = document.createElement('tr');
         fila.className = 'fila-habito';
         fila.appendChild(celdaNombre(habito));
 
         for (let dia = 1; dia <= dias; dia += 1) {
-            fila.appendChild(celdaMarca(habito, String(dia), esHoy(dia)));
+            fila.appendChild(celdaMarca(habito, dia, esHoy(dia)));
         }
 
         const celdaSum = document.createElement('td');
@@ -177,7 +173,7 @@ function renderizarDaily() {
 
         const total = document.createElement('span');
         total.className = 'sum-total';
-        total.textContent = Object.values(habito.marcas).filter((m) => m === 'check').length;
+        total.textContent = Object.values(habito.marcas).filter((m) => m === 'CUMPLIDO').length;
         celdaSum.appendChild(total);
 
         const separador = document.createElement('span');
@@ -189,16 +185,16 @@ function renderizarDaily() {
         meta.type = 'number';
         meta.className = 'sum-meta';
         meta.min = '0';
-        meta.value = habito.meta !== undefined ? habito.meta : '';
+        meta.value = habito.meta !== null ? habito.meta : '';
         meta.title = 'Meta del mes';
         meta.addEventListener('change', () => {
-            habito.meta = meta.value === '' ? undefined : Number(meta.value);
-            guardar();
+            habito.meta = meta.value === '' ? null : Number(meta.value);
+            guardarHabito(habito, 'PUT', '/meta', { meta: habito.meta });
         });
         celdaSum.appendChild(meta);
 
         fila.appendChild(celdaSum);
-        fila.appendChild(celdaEliminar(datos.daily, habito));
+        fila.appendChild(celdaEliminar(habito));
         cuerpo.appendChild(fila);
     });
 }
@@ -210,72 +206,72 @@ function renderizarSimple(cuerpoId, lista, casillas) {
         const fila = document.createElement('tr');
         fila.className = 'fila-habito';
         fila.appendChild(celdaNombre(habito));
-        for (let i = 0; i < casillas; i += 1) {
-            fila.appendChild(celdaMarca(habito, String(i), false));
+        for (let casilla = 1; casilla <= casillas; casilla += 1) {
+            fila.appendChild(celdaMarca(habito, casilla, false));
         }
-        fila.appendChild(celdaEliminar(lista, habito));
+        fila.appendChild(celdaEliminar(habito));
         cuerpo.appendChild(fila);
     });
 }
 
 function renderizarTodo() {
-    const datos = datosDelMes();
     el('titulo-mes').textContent = `${NOMBRES_MES[mesVisible.getMonth()]} ${mesVisible.getFullYear()}`;
     renderizarDaily();
-    renderizarSimple('cuerpo-semanal', datos.semanal, CASILLAS_SEMANALES);
-    renderizarSimple('cuerpo-mensual', datos.mensual, CASILLAS_MENSUALES);
-    el('notas-mes').value = datos.notas || '';
+    renderizarSimple('cuerpo-semanal', deTipo('SEMANAL'), CASILLAS_SEMANALES);
+    renderizarSimple('cuerpo-mensual', deTipo('MENSUAL'), CASILLAS_MENSUALES);
+    // Mientras se escriben las notas no se pisan.
+    if (document.activeElement !== el('notas-mes')) {
+        el('notas-mes').value = hoja.notas;
+    }
 }
 
 el('mes-anterior').addEventListener('click', () => {
     mesVisible = new Date(mesVisible.getFullYear(), mesVisible.getMonth() - 1, 1);
-    renderizarTodo();
+    Almacen.cargar(abrirMes);
 });
 
 el('mes-siguiente').addEventListener('click', () => {
     mesVisible = new Date(mesVisible.getFullYear(), mesVisible.getMonth() + 1, 1);
-    renderizarTodo();
+    Almacen.cargar(abrirMes);
 });
 
-el('form-daily').addEventListener('submit', (evento) => {
-    evento.preventDefault();
-    const nombre = el('nuevo-daily').value.trim();
-    if (!nombre) {
-        return;
-    }
-    const metaTexto = el('nuevo-daily-meta').value;
-    datosDelMes().daily.push({
-        id: generarId(),
-        nombre,
-        meta: metaTexto === '' ? undefined : Number(metaTexto),
-        marcas: {},
-    });
-    el('nuevo-daily').value = '';
-    el('nuevo-daily-meta').value = '';
-    guardar();
-    renderizarTodo();
-});
-
-function manejarFormularioSimple(formId, inputId, nombreLista) {
-    el(formId).addEventListener('submit', (evento) => {
+/** Vacía los campos enseguida, para que un doble Enter no lo agregue dos veces. */
+function manejarFormulario(formId, tipo, nombreId, metaId) {
+    el(formId).addEventListener('submit', async (evento) => {
         evento.preventDefault();
-        const nombre = el(inputId).value.trim();
+        const nombre = el(nombreId).value.trim();
         if (!nombre) {
             return;
         }
-        datosDelMes()[nombreLista].push({ id: generarId(), nombre, marcas: {} });
-        el(inputId).value = '';
-        guardar();
-        renderizarTodo();
+        const meta = metaId ? el(metaId).value : '';
+        el(nombreId).value = '';
+        if (metaId) {
+            el(metaId).value = '';
+        }
+        const guardado = await Almacen.cambiar('POST', `${rutaDelMes()}/habitos`,
+            { tipo, nombre, meta: meta === '' ? null : Number(meta) }, recargar);
+        if (!guardado && !Almacen.esDemo()) {
+            el(nombreId).value = el(nombreId).value || nombre;
+            if (metaId) {
+                el(metaId).value = el(metaId).value || meta;
+            }
+        }
     });
 }
 
-manejarFormularioSimple('form-semanal', 'nuevo-semanal', 'semanal');
-manejarFormularioSimple('form-mensual', 'nuevo-mensual', 'mensual');
+manejarFormulario('form-daily', 'DIARIO', 'nuevo-daily', 'nuevo-daily-meta');
+manejarFormulario('form-semanal', 'SEMANAL', 'nuevo-semanal');
+manejarFormulario('form-mensual', 'MENSUAL', 'nuevo-mensual');
 
-el('notas-mes').addEventListener('change', () => {
-    datosDelMes().notas = el('notas-mes').value;
-    guardar();
+el('notas-mes').addEventListener('change', async () => {
+    const ruta = rutaDelMes();
+    const notas = el('notas-mes').value;
+    hoja.notas = notas;
+    const guardado = await Almacen.cambiar('PUT', `${ruta}/notas`, { notas }, recargar, { soloSiFalla: true });
+    if (!guardado && !Almacen.esDemo() && ruta === rutaDelMes()) {
+        el('notas-mes').value = notas; // no se pierde lo escrito
+    }
 });
 
 renderizarTodo();
+Almacen.cargar(abrirMes);

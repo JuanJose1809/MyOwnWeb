@@ -89,7 +89,8 @@ class BotWhatsappTest {
         for (String cuenta : List.of(ANA, LUIS)) {
             String suya = " where usuario_id = (select id from usuarios where nombre_usuario = ?)";
             base.update("delete from series where entrenamiento_id in (select id from entrenamientos" + suya + ")", cuenta);
-            for (String tabla : List.of("entrenamientos", "ejercicios", "whatsapp_conexiones", "whatsapp_codigos")) {
+            for (String tabla : List.of("entrenamientos", "ejercicios", "pendientes",
+                    "whatsapp_conexiones", "whatsapp_codigos")) {
                 base.update("delete from " + tabla + suya, cuenta);
             }
             base.update("delete from usuarios where nombre_usuario = ?", cuenta);

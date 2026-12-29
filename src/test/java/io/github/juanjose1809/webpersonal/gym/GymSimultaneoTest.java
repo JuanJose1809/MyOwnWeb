@@ -71,6 +71,7 @@ class GymSimultaneoTest {
                 usuario.getId());
         jdbc.update("delete from entrenamientos where usuario_id = ?", usuario.getId());
         jdbc.update("delete from ejercicios where usuario_id = ?", usuario.getId());
+        jdbc.update("delete from pendientes where usuario_id = ?", usuario.getId());
         usuarioRepository.deleteById(usuario.getId());
     }
 

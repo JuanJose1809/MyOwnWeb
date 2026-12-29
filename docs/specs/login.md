@@ -23,9 +23,9 @@ Que cada persona (hasta unas 5, sin límite técnico) tenga su propia cuenta y v
 
 ### Demo y datos del navegador
 14. La cuenta demo no puede crear, corregir ni borrar nada. El servidor lo bloquea en un solo lugar para todos los endpoints, también los futuros. Solo se exceptúan iniciar y cerrar sesión; registrar una cuenta con la demo abierta también se rechaza.
-15. La demo muestra datos inventados en los cuatro módulos. En pendientes, hábitos y finanzas esos datos viven en memoria: la demo nunca lee ni escribe los datos guardados en el navegador. Si alguien intenta editar, ve "La cuenta demo es de solo lectura." y la pantalla vuelve a los datos originales.
-16. Mientras pendientes, hábitos y finanzas sigan en localStorage, cada cuenta usa sus propias claves: `cuenta:<nombre de usuario>:<módulo>`.
-17. Los datos guardados antes de separar las claves no se pierden. En `/respaldo/index.html` se descargan primero y después se mueven a la cuenta con la que se entró. Nunca se sobrescribe lo que esa cuenta ya tenga.
+15. La demo muestra datos inventados en los cuatro módulos. Están en la base, solo en la cuenta demo, y se renuevan al abrir la aplicación y cada madrugada para que las fechas nunca se vean viejas. Si alguien intenta editar, ve "La cuenta demo es de solo lectura." y la pantalla vuelve a los datos originales.
+16. Pendientes, hábitos y finanzas guardan en la base, por usuario. El navegador ya no guarda datos de ningún módulo.
+17. Lo que quedó en el navegador de antes no se borra ni se pasa solo a la base: JuanJo lo vuelve a escribir a mano. En `/respaldo/index.html` se descarga, tanto lo anterior a las cuentas como lo de la cuenta abierta.
 
 ### Página de entrada
 18. Al iniciar sesión, también con la demo o después de crear una cuenta, se llega al calendario de Pendientes (`/pendientes/calendario.html`). El botón "Entrar" del portafolio lleva a la misma página; sin sesión, pasa primero por el login. La portada pública sigue siendo el portafolio.
@@ -60,7 +60,7 @@ Que cada persona (hasta unas 5, sin límite técnico) tenga su propia cuenta y v
 3. Dado que la cuenta demo tiene datos inventados cargados, cuando intenta registrar una serie de gym, entonces la operación se rechaza con 403 y los datos de la demo no cambian.
 4. Dada la sesión de la demo, cuando se envía cualquier POST, PUT, PATCH o DELETE distinto de iniciar o cerrar sesión, entonces responde 403, aunque la ruta sea nueva.
 5. Dado que entré con mi cuenta y guardé datos, cuando cierro sesión y entro a la demo en el mismo navegador, entonces no aparece nada mío y mis datos guardados no cambian.
-6. Dados datos anteriores sin cuenta, cuando los descargo y los muevo a mi cuenta, entonces aparecen completos en ella y las claves viejas desaparecen.
+6. Dados datos anteriores en el navegador, cuando los descargo, entonces el archivo los trae completos y en el navegador siguen igual.
 7. Dada una contraseña válida, cuando se crea la cuenta, entonces en la base solo queda su hash.
 8. Dada una cuenta o la demo, cuando inicia sesión, entonces llega al calendario de Pendientes y no a gym.
 9. Dado cualquier envío sin token o con uno falso, cuando llega al servidor, entonces responde 403 y nada cambia, aunque la ruta sea nueva.

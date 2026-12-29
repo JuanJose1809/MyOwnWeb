@@ -1,7 +1,7 @@
 # Especificación: pendientes
 
 ## Estado
-Hoy es una maqueta: todo se guarda en el navegador (localStorage), no en la base de datos ni por usuario. Por eso no hay endpoints todavía. Las reglas de abajo son las que ya funcionan en la maqueta.
+Funciona y guarda en PostgreSQL, por usuario. Las reglas viven en `PendienteService` y `CalendarioService`; la página solo las muestra.
 
 ## Objetivo
 JuanJo lleva sus pendientes en un solo apartado con dos vistas: una con fecha (calendario) y otra sin fecha (listas). Reemplaza el cuaderno de papel.
@@ -10,6 +10,7 @@ JuanJo lleva sus pendientes en un solo apartado con dos vistas: una con fecha (c
 - Pendiente sin fecha: texto, si está borrado y el mes en que se registró. Vive en una de cinco listas: Estudio (título editable), Interés, Proyectos, Pendientes CP y Pendientes LP.
 - Contador: los de Interés y Proyectos además llevan un número que sube y baja.
 - Compra: nombre, precio aproximado, si está borrado y el mes. Van en la lista Compras y Deudas.
+- El mes solo se guarda al borrar (tachar). Lo que sigue pendiente no queda atado a ningún mes y por eso siempre aparece en el actual (regla 15).
 - Pendiente con fecha: fecha, concepto, urgencia del 1 al 10 y si está borrado.
 
 Relaciones: cada pendiente pertenece a una lista y a un mes. Los pendientes con fecha pertenecen a un día del calendario.
@@ -54,17 +55,35 @@ Relaciones: cada pendiente pertenece a una lista y a un mes. Los pendientes con 
 
 ## Preguntas abiertas
 - Un pendiente con fecha que ya pasó y nunca se borró, ¿qué debe hacer? ¿Se queda en su día, se mueve, o avisa de algún modo?
-- ¿Los datos deben pasar a la base de datos y quedar por usuario? Hoy viven en el navegador: si limpias la caché se pierden, no se ven desde el celular, y alguien que entre con la cuenta demo en el mismo navegador vería tus datos reales.
-- ¿Se puede editar un pendiente ya creado (cambiarle el texto, la urgencia o el precio), o solo borrarlo y eliminarlo?
+- ¿Se puede editar un pendiente ya creado (cambiarle el texto, la urgencia o el precio)? `VISION.md` dice que un botón permite modificar y que en compras se ajusta el valor, pero la página todavía no lo tiene.
 - ¿Los títulos de Interés, Proyectos, Pendientes CP y Pendientes LP también deberían ser editables, como el de Estudio?
 
 ## Endpoints
-Ninguno todavía: la maqueta guarda en el navegador. Cuando pase al servidor hay que definirlos, siguiendo la regla de CLAUDE.md de que toda consulta filtra por el usuario de la sesión y nunca se acepta el id del usuario desde el navegador.
+Todos usan el usuario de la sesión.
+
+Sin fecha, en `/api/pendientes/sin-fecha`. `{lista}` es `ESTUDIO`, `INTERES`, `PROYECTOS`, `CP`, `LP` o `COMPRAS`.
+- `GET /`: título de Estudio y todos los pendientes, también los borrados.
+- `PUT /titulo-estudio`: `{ titulo }`. Vacío vuelve a "Estudio".
+- `POST /listas/{lista}`: `{ texto, numero, precio }`. El número solo cuenta en Interés y Proyectos, y el precio solo en Compras.
+- `PUT /{id}/borrado` lo tacha y `DELETE /{id}/borrado` le quita el tachado.
+- `POST /{id}/sumar` y `POST /{id}/restar`: de a uno, solo en Interés y Proyectos.
+- `DELETE /{id}`: lo elimina del todo.
+
+Con fecha, en `/api/pendientes/con-fecha`.
+- `GET /?desde=&hasta=`: por fecha y, en cada día, por urgencia. Los dos límites son opcionales.
+- `POST /`: `{ fecha, concepto, urgencia }`.
+- `PUT /{id}/borrado`, `DELETE /{id}/borrado` y `DELETE /{id}`: igual que arriba.
 
 ## Errores
-Sin backend no hay respuestas de error. En la maqueta, un formulario con el campo vacío simplemente no agrega nada.
+- No existe o es de otra cuenta → 404 "Pendiente no encontrado."
+- Texto o concepto vacío, o de más de 500 caracteres (límite técnico) → 400 con el motivo.
+- Compra sin precio o con precio negativo → 400.
+- Urgencia fuera de 1 a 10 → 400 "La urgencia va del 1 al 10."
+- Sumar o restar en una lista sin número → 400.
 
 ## Casos de prueba
 1. Dado un ítem de Interés con el número en 1, cuando se le resta uno, entonces queda en 0 y aparece tachado sin desaparecer.
 2. Dado un pendiente con un texto largo, cuando se agrega a Pendientes LP, entonces el texto se ve completo y el cuadro crece; no se corta.
 3. Dadas tres tareas el mismo día con urgencias 3, 8 y 10, cuando se abre la ventana de ese día, entonces aparecen en el orden 10, 8, 3.
+4. Dado un pendiente tachado en diciembre, cuando llega febrero, entonces el historial lo sigue mostrando en diciembre; uno sin tachar aparece en febrero.
+5. Dado un pendiente de Ana, cuando Beto intenta verlo, tacharlo o eliminarlo, entonces recibe 404 y nada cambia.

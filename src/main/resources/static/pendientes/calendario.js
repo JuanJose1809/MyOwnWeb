@@ -5,33 +5,26 @@ const NOMBRES_MES = [
     'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
 ];
 
-const pendientes = Pendientes.cargarConFecha();
-
 /** Mes que se está viendo; cambia con los botones de anterior/siguiente. */
 let mesVisible = new Date();
 let diaAbierto = null;
 
-function restaurar() {
-    pendientes.splice(0, pendientes.length, ...Pendientes.cargarConFecha());
+async function recargar() {
+    await Pendientes.recargar();
     renderizarTodo();
 }
 
-function guardar() {
-    if (Almacen.rechazarEnDemo(restaurar)) {
-        return;
-    }
-    Pendientes.guardarConFecha(pendientes);
+function cambiar(metodo, ruta, cuerpo) {
+    return Almacen.cambiar(metodo, `${Pendientes.RUTA_CON_FECHA}${ruta}`, cuerpo, recargar);
 }
 
 function fechaIso(anio, mes, dia) {
     return `${anio}-${String(mes + 1).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
 }
 
-/** Más urgente arriba; a igual urgencia, lo agregado primero va primero. */
+/** Ya vienen del servidor con lo más urgente arriba (regla 23). */
 function pendientesDe(fecha) {
-    return pendientes
-        .filter((p) => p.fecha === fecha)
-        .sort((a, b) => b.urgencia - a.urgencia);
+    return Pendientes.conFecha().filter((p) => p.fecha === fecha);
 }
 
 function renderizarCalendario() {
@@ -131,9 +124,8 @@ function renderizarModal() {
         marcar.textContent = '✓';
         marcar.title = pendiente.borrado ? 'Quitar el borrado' : 'Marcar como hecho (borrado)';
         marcar.addEventListener('click', () => {
-            pendiente.borrado = !pendiente.borrado;
-            guardar();
-            renderizarTodo();
+            marcar.disabled = true;
+            cambiar(pendiente.borrado ? 'DELETE' : 'PUT', `/${pendiente.id}/borrado`);
         });
         acciones.appendChild(marcar);
 
@@ -143,12 +135,8 @@ function renderizarModal() {
         eliminar.textContent = '✕';
         eliminar.title = 'Eliminar';
         eliminar.addEventListener('click', () => {
-            const indice = pendientes.indexOf(pendiente);
-            if (indice >= 0) {
-                pendientes.splice(indice, 1);
-                guardar();
-                renderizarTodo();
-            }
+            eliminar.disabled = true;
+            cambiar('DELETE', `/${pendiente.id}`);
         });
         acciones.appendChild(eliminar);
 
@@ -196,25 +184,23 @@ document.addEventListener('keydown', (evento) => {
     }
 });
 
-el('form-pendiente-fecha').addEventListener('submit', (evento) => {
+el('form-pendiente-fecha').addEventListener('submit', async (evento) => {
     evento.preventDefault();
     const concepto = el('concepto-pendiente').value.trim();
     const urgencia = Number(el('urgencia-pendiente').value);
     if (!diaAbierto || !concepto || !urgencia) {
         return;
     }
-    pendientes.push({
-        id: Pendientes.generarId(),
-        fecha: diaAbierto,
-        concepto,
-        urgencia: Math.min(10, Math.max(1, urgencia)),
-        borrado: false,
-    });
+    // Se vacían enseguida para que un doble Enter no lo agregue dos veces.
     el('concepto-pendiente').value = '';
     el('urgencia-pendiente').value = '';
-    guardar();
-    renderizarTodo();
+    const guardado = await cambiar('POST', '', { fecha: diaAbierto, concepto, urgencia });
+    if (!guardado && !Almacen.esDemo()) {
+        el('concepto-pendiente').value = el('concepto-pendiente').value || concepto;
+        el('urgencia-pendiente').value = el('urgencia-pendiente').value || urgencia;
+    }
 });
 
 Pendientes.montarHistorial();
-renderizarTodo();
+renderizarCalendario();
+Almacen.cargar(recargar);

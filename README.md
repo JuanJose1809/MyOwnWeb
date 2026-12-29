@@ -7,8 +7,7 @@ Página personal para registrar gym, hábitos, pendientes y finanzas. También e
 |---|---|
 | Portafolio | Público, en `/portafolio` |
 | Cuentas y login | Funciona |
-| Gym | Funciona, guarda en PostgreSQL |
-| Hábitos, pendientes y finanzas | Pantallas listas, guardan en el navegador |
+| Gym, hábitos, pendientes y finanzas | Funcionan, guardan en PostgreSQL |
 | Bot de WhatsApp | Planeado |
 
 ## Tecnología
