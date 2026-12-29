@@ -84,7 +84,7 @@ function abrirModal(idModal) {
 
 function cerrarModales() {
     el('fondo-modal').hidden = true;
-    ['modal-fondo', 'modal-movimiento', 'modal-deuda'].forEach((id) => {
+    ['modal-fondo', 'modal-movimiento', 'modal-deuda', 'modal-importar'].forEach((id) => {
         el(id).hidden = true;
     });
 }
@@ -310,6 +310,13 @@ function renderizarFondos() {
         agregar.textContent = 'Movimiento';
         agregar.addEventListener('click', () => abrirModalMovimiento(fondo));
         cabecera.appendChild(agregar);
+
+        const importar = document.createElement('button');
+        importar.type = 'button';
+        importar.className = 'boton-accion';
+        importar.textContent = 'Importar';
+        importar.addEventListener('click', () => abrirModalImportar(fondo)); // está en importar.js
+        cabecera.appendChild(importar);
 
         const eliminar = document.createElement('button');
         eliminar.type = 'button';

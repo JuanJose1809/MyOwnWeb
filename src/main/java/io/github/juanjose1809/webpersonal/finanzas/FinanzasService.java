@@ -66,14 +66,18 @@ public class FinanzasService {
     @Transactional
     public Movimiento crearMovimiento(Long fondoId, LocalDate fecha, String concepto, BigDecimal monto,
                                       Direccion direccion) {
-        Fondo fondo = buscarFondo(fondoId);
+        Movimiento movimiento = agregar(buscarFondo(fondoId), fecha, concepto, monto, direccion);
+        fondoRepository.flush(); // para que ya tenga id
+        return movimiento;
+    }
+
+    /** Lo que se le exige a todo movimiento, escrito a mano o importado. No busca el fondo ni guarda. */
+    Movimiento agregar(Fondo fondo, LocalDate fecha, String concepto, BigDecimal monto, Direccion direccion) {
         if (direccion == null) {
             throw new SolicitudInvalidaException("Elige si el dinero entra o sale.");
         }
-        Movimiento movimiento = fondo.mover(validarFecha(fecha), Validar.texto(concepto, "El concepto"),
+        return fondo.mover(validarFecha(fecha), Validar.texto(concepto, "El concepto"),
                 mayorQueCero(monto, "El monto"), direccion);
-        fondoRepository.flush(); // para que ya tenga id
-        return movimiento;
     }
 
     @Transactional

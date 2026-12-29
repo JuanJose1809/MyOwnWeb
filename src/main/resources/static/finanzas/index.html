@@ -187,8 +187,61 @@
     </form>
 </div>
 
+<div class="modal modal-ancho" id="modal-importar" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-importar" hidden>
+    <div class="modal-header">
+        <h2 id="titulo-modal-importar"></h2>
+        <button type="button" class="boton-cerrar-modal" data-cerrar aria-label="Cerrar">✕</button>
+    </div>
+    <form id="form-columnas" class="form-importar">
+        <label class="campo">
+            Archivo CSV del banco (se lee y no se guarda)
+            <input type="file" id="importar-archivo" accept=".csv,.txt,text/csv,text/plain">
+        </label>
+        <div id="importar-columnas" hidden>
+            <label class="campo">Fecha <select id="importar-fecha"></select></label>
+            <label class="campo">Descripción <select id="importar-concepto"></select></label>
+            <label class="campo">Valor <select id="importar-valor"></select></label>
+            <label class="campo">
+                Los valores sin signo menos son
+                <select id="importar-positivos">
+                    <option value="ENTRA"></option>
+                    <option value="SALE"></option>
+                </select>
+            </label>
+        </div>
+        <p class="modal-error" id="error-columnas" role="alert" hidden></p>
+        <div class="modal-acciones">
+            <button type="button" class="boton-accion" data-cerrar>Cancelar</button>
+            <button type="submit" disabled>Revisar</button>
+        </div>
+    </form>
+    <form id="form-importar" class="form-importar" hidden>
+        <p id="importar-resumen"></p>
+        <details id="importar-ilegibles" hidden>
+            <summary></summary>
+            <ul></ul>
+        </details>
+        <div class="tabla-importar">
+            <table>
+                <thead><tr><th>Incluir</th><th>Fecha</th><th>Descripción</th><th>Monto</th><th>Tipo</th><th>Estado</th></tr></thead>
+                <tbody id="importar-filas"></tbody>
+            </table>
+        </div>
+        <label class="campo">
+            <span id="etiqueta-saldo-banco"></span>
+            <input type="number" id="importar-saldo" step="0.01" required>
+        </label>
+        <p id="importar-cuentas"></p>
+        <p class="modal-error" id="error-importar" role="alert" hidden></p>
+        <div class="modal-acciones">
+            <button type="button" class="boton-accion" id="importar-volver">Volver</button>
+            <button type="submit">Guardar</button>
+        </div>
+    </form>
+</div>
+
 <script src="/auth/csrf.js"></script>
 <script src="/menu/menu.js"></script>
-<script src="/almacen/almacen.js" data-scripts="/finanzas/finanzas.js"></script>
+<script src="/almacen/almacen.js" data-scripts="/finanzas/finanzas.js /finanzas/importar.js"></script>
 </body>
 </html>
