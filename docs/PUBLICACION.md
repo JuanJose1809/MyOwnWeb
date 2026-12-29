@@ -2,10 +2,12 @@
 
 La web corre en Render y la base de datos en Neon, los dos en su plan gratuito. Límites consultados el 29 de diciembre de 2026.
 
+Publicada desde ese día en https://myownweb.onrender.com.
+
 ## Pasos, una sola vez
 1. **Neon.** Crea una cuenta en https://neon.com y un proyecto en la región AWS US East 1 (N. Virginia). En "Connect", apaga "Connection pooling" y deja a mano el host, la base, el usuario y la contraseña.
 2. **Render.** Crea una cuenta en https://render.com con GitHub y dale acceso solo a `MyOwnWeb`.
-3. En Render: New > Blueprint > `MyOwnWeb`. Lee `render.yaml` y pide cuatro valores:
+3. En Render: New > Web Service > `MyOwnWeb`. Elige Docker, rama `main`, región Virginia y plan Free. En "Advanced", pon `/portafolio` en "Health Check Path". Agrega estas cuatro variables:
 
 | Variable | Qué va |
 |---|---|
@@ -15,6 +17,8 @@ La web corre en Render y la base de datos en Neon, los dos en su plan gratuito. 
 | `REGISTRO_CODIGO` | un código de invitación largo, de 16 caracteres o más, que no uses en otra parte |
 
 `DB_URL` no es el texto que copia Neon: empieza por `jdbc:`, no lleva usuario ni contraseña, y dice `channelBinding`, no `channel_binding`.
+
+Así se creó el servicio actual. La otra forma es New > Blueprint, que lee `render.yaml` y solo pide las variables. Un servicio creado a mano no lee ese archivo: sus ajustes se cambian en el panel de Render.
 
 4. Al terminar, abre la dirección `.onrender.com`, entra a la demo y crea tu cuenta con el código.
 
