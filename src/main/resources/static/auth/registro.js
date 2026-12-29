@@ -35,6 +35,7 @@ el('form-registro').addEventListener('submit', async (evento) => {
 
     const nombreUsuario = el('nombreUsuario').value.trim();
     const contrasena = el('contrasena').value;
+    const codigoInvitacion = el('codigoInvitacion').value.trim();
     const confirmarContrasena = el('confirmarContrasena').value;
 
     if (!nombreUsuario || !contrasena) {
@@ -51,7 +52,7 @@ el('form-registro').addEventListener('submit', async (evento) => {
         await peticion('/api/auth/registro', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ nombreUsuario, contrasena }),
+            body: JSON.stringify({ nombreUsuario, contrasena, codigoInvitacion }),
         });
         await peticion('/api/auth/login', {
             method: 'POST',

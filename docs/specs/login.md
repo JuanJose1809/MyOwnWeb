@@ -11,7 +11,7 @@ Que cada persona (hasta unas 5, sin límite técnico) tenga su propia cuenta y v
 1. Hay una parte pública (portafolio y demo) y una parte privada (todo lo demás, incluido gym).
 2. Cada persona entra con su propia cuenta (usuario y contraseña) y ve solo sus datos.
 3. El login es con nombre de usuario (no correo) y contraseña.
-4. Cualquiera con el enlace puede crear su propia cuenta desde un formulario de registro público.
+4. En internet, solo quien tenga el código de invitación puede crear su propia cuenta desde el formulario de registro. JuanJo define el código en Render y lo comparte. Si no hay código configurado, nadie puede registrarse. En el PC de desarrollo no hace falta código. (Decidido el 29 de diciembre de 2026; antes el registro era abierto.)
 5. No hay un tope técnico de cuentas; "unas 5" es solo la expectativa de uso real.
 6. Hay una cuenta demo fija, de solo lectura, con datos inventados, para que un reclutador la use sin crear cuenta.
 7. Los datos reales nunca aparecen en la demo ni en el repo público.
@@ -40,12 +40,13 @@ Que cada persona (hasta unas 5, sin límite técnico) tenga su propia cuenta y v
 ## Endpoints
 - `GET /login` — pantalla de login.
 - `GET /registro` — pantalla de registro.
-- `POST /api/auth/registro` — crea una cuenta `{ nombreUsuario, contraseña }`.
+- `POST /api/auth/registro` — crea una cuenta `{ nombreUsuario, contraseña, codigoInvitacion }`.
 - `POST /api/auth/login` — inicia sesión `{ nombreUsuario, contraseña }` (lo maneja Spring Security).
 - `POST /api/auth/logout` — cierra sesión.
 - `GET /api/auth/yo` — devuelve el usuario actual de la sesión, o 401 si no hay sesión.
 
 ## Errores
+- Falta el código de invitación o no es el correcto → 403 "El código de invitación no es válido."
 - Nombre de usuario ya existe al registrarse → 409 "Ese nombre de usuario ya existe."
 - Nombre de usuario o contraseña no cumplen el mínimo → 400 con el mensaje puntual ("El nombre de usuario debe tener entre 3 y 20 caracteres." / "La contraseña debe tener al menos 8 caracteres.").
 - Usuario o contraseña incorrectos al iniciar sesión → 401 "Usuario o contraseña incorrectos." (mensaje genérico, no dice cuál de los dos está mal).
@@ -65,3 +66,6 @@ Que cada persona (hasta unas 5, sin límite técnico) tenga su propia cuenta y v
 9. Dado cualquier envío sin token o con uno falso, cuando llega al servidor, entonces responde 403 y nada cambia, aunque la ruta sea nueva.
 10. Dada una sesión abierta, cuando se intenta cerrarla sin token, entonces sigue abierta; con el token se cierra.
 11. Dado un token de antes de iniciar sesión, cuando se usa después de entrar, entonces responde 403.
+12. Dado un código configurado, cuando alguien se registra sin él o con otro, entonces responde 403 y no se crea la cuenta; con el correcto se crea.
+13. Dado que el código es obligatorio y falta configurarlo, cuando alguien intenta registrarse, entonces responde 403.
+14. Dada la configuración de internet, cuando se entrega una cookie, entonces solo viaja por HTTPS.

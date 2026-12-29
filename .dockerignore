@@ -1,0 +1,8 @@
+# Solo entra lo necesario para compilar. Así nada local llega a la imagen.
+*
+!gradlew
+!settings.gradle
+!build.gradle
+!gradle
+!src
+src/test
