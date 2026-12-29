@@ -152,6 +152,32 @@ class PendientesTest extends PruebaConCuentas {
         }
     }
 
+    /** Regla 27. */
+    @Test
+    void modificarCambiaLosDatosSinTocarElTachadoNiElNumero() throws Exception {
+        String compra = SIN_FECHA + "/" + agregar("COMPRAS", "{\"texto\":\"Morral\",\"precio\":100}").get("id").asLong();
+        bien(ANA, PUT, compra + "/borrado", "");
+        JsonNode editada = bien(ANA, PUT, compra, "{\"texto\":\" Morral azul \",\"precio\":150.5}");
+        assertThat(editada.get("texto").asString()).isEqualTo("Morral azul");
+        assertThat(editada.get("precio").asDouble()).isEqualTo(150.5);
+        assertThat(editada.get("borrado").asBoolean()).isTrue();
+
+        String cine = SIN_FECHA + "/" + agregar("INTERES", "{\"texto\":\"Cine\",\"numero\":3}").get("id").asLong();
+        JsonNode teatro = bien(ANA, PUT, cine, "{\"texto\":\"Teatro\",\"precio\":9}");
+        assertThat(teatro.get("numero").asInt()).isEqualTo(3);
+        assertThat(teatro.get("precio").isNull()).isTrue();
+
+        String pago = CON_FECHA + "/" + agendar("2027-03-05", "Pagar", 5).get("id").asLong();
+        JsonNode pagada = bien(ANA, PUT, pago, "{\"concepto\":\"Pagar luz\",\"urgencia\":9}");
+        assertThat(pagada.get("concepto").asString()).isEqualTo("Pagar luz");
+        assertThat(pagada.get("urgencia").asInt()).isEqualTo(9);
+        assertThat(pagada.get("fecha").asString()).isEqualTo("2027-03-05");
+
+        rechaza(ANA, PUT, compra, "{\"texto\":\"Morral\"}", 400, "El precio no puede quedar en blanco.");
+        rechaza(ANA, PUT, cine, "{\"texto\":\" \"}", 400, "El texto no puede quedar en blanco.");
+        rechaza(ANA, PUT, pago, "{\"concepto\":\"Pagar\",\"urgencia\":11}", 400, "La urgencia va del 1 al 10.");
+    }
+
     @Test
     void loDeOtraCuentaNoSeVeNiSeToca() throws Exception {
         String suelto = SIN_FECHA + "/" + agregar("INTERES", "{\"texto\":\"De Ana\",\"numero\":3}").get("id").asLong();
@@ -165,6 +191,8 @@ class PendientesTest extends PruebaConCuentas {
             rechaza(BETO, DELETE, ruta + "/borrado", "", 404, mensaje);
             rechaza(BETO, DELETE, ruta, "", 404, mensaje);
         }
+        rechaza(BETO, PUT, suelto, "{\"texto\":\"X\"}", 404, mensaje);
+        rechaza(BETO, PUT, agendado, "{\"concepto\":\"X\",\"urgencia\":1}", 404, mensaje);
         rechaza(BETO, POST, suelto + "/sumar", "", 404, mensaje);
         rechaza(BETO, POST, suelto + "/restar", "", 404, mensaje);
 

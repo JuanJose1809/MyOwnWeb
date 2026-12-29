@@ -47,6 +47,11 @@ public class PendienteConFecha {
         this.urgencia = urgencia;
     }
 
+    public void editar(String concepto, int urgencia) {
+        this.concepto = concepto;
+        this.urgencia = urgencia;
+    }
+
     public void setBorrado(boolean borrado) {
         this.borrado = borrado;
     }

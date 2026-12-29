@@ -230,7 +230,8 @@ main {
     color: var(--accent);
 }
 
-/* La X de eliminar solo aparece con el cursor encima de la fila. */
+/* Modificar y eliminar solo aparecen con el cursor encima de la fila. */
+.item-editar,
 .item-borrar {
     background: transparent;
     border: none;
@@ -244,10 +245,53 @@ main {
     transition: opacity 0.12s ease;
 }
 
+.item-editar:focus-visible,
+.item-fila:hover .item-editar,
+.pendiente-fecha-fila:hover .item-editar,
 .item-fila:hover .item-borrar,
 .pendiente-fecha-fila:hover .item-borrar {
     opacity: 1;
     pointer-events: auto;
+}
+
+/* No reserva espacio, para no achicar el texto de la fila. Junto a un precio sí. */
+.item-acciones {
+    position: relative;
+}
+
+.item-fila:not(:has(.item-precio)) .item-editar {
+    position: absolute;
+    right: 100%;
+    border-radius: 6px;
+    background: var(--bg-bottom);
+}
+
+.item-editar:hover {
+    color: var(--accent);
+}
+
+.form-editar {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.form-editar button[type="submit"] {
+    padding: 0.4rem 0.6rem;
+    line-height: 1;
+}
+
+.form-editar input[type="text"] {
+    flex: 1 1 8rem;
+    min-width: 0;
+}
+
+.form-editar input[type="number"] {
+    flex: 0 1 8rem;
+    min-width: 0;
 }
 
 .item-borrar:hover {

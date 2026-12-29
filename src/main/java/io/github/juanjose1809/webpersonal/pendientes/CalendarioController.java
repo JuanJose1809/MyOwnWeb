@@ -22,6 +22,9 @@ public class CalendarioController {
     public record AgregarRequest(LocalDate fecha, String concepto, Integer urgencia) {
     }
 
+    public record EditarRequest(String concepto, Integer urgencia) {
+    }
+
     private final CalendarioService calendarioService;
 
     public CalendarioController(CalendarioService calendarioService) {
@@ -39,6 +42,12 @@ public class CalendarioController {
     public PendienteConFechaResponse agregar(@RequestBody AgregarRequest solicitud) {
         return PendienteConFechaResponse.de(calendarioService.agregar(
                 solicitud.fecha(), solicitud.concepto(), solicitud.urgencia()));
+    }
+
+    @PutMapping("/{id}")
+    public PendienteConFechaResponse editar(@PathVariable Long id, @RequestBody EditarRequest solicitud) {
+        return PendienteConFechaResponse.de(calendarioService.editar(
+                id, solicitud.concepto(), solicitud.urgencia()));
     }
 
     @PutMapping("/{id}/borrado")

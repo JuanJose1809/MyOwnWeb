@@ -60,18 +60,19 @@ public class PendienteService {
     public Pendiente agregar(ListaPendientes lista, String texto, Integer numero, BigDecimal precio) {
         String limpio = Validar.texto(texto, "El texto");
         Integer numeroInicial = null;
-        BigDecimal precioFinal = null;
         if (lista.llevaNumero()) {
             numeroInicial = numero == null ? 1 : Math.max(1, numero);
         }
-        if (lista.llevaPrecio()) {
-            precioFinal = Validar.dinero(precio, "El precio");
-            if (precioFinal.signum() < 0) {
-                throw new SolicitudInvalidaException("El precio debe ser 0 o mayor.");
-            }
-        }
-        return pendienteRepository.save(
-                new Pendiente(usuarioActualProvider.obtener(), lista, limpio, numeroInicial, precioFinal));
+        return pendienteRepository.save(new Pendiente(usuarioActualProvider.obtener(), lista, limpio,
+                numeroInicial, validarPrecio(lista, precio)));
+    }
+
+    /** Regla 27: cambia el texto y, en Compras y Deudas, el precio. No toca el tachado ni el número. */
+    @Transactional
+    public Pendiente editar(Long id, String texto, BigDecimal precio) {
+        Pendiente pendiente = bloquear(id);
+        pendiente.editar(Validar.texto(texto, "El texto"), validarPrecio(pendiente.getLista(), precio));
+        return pendiente;
     }
 
     /** Regla 11: borrar solo tacha. Guarda el mes en que se completó, para el historial (regla 16). */
@@ -109,6 +110,18 @@ public class PendienteService {
     @Transactional
     public void eliminar(Long id) {
         pendienteRepository.delete(bloquear(id));
+    }
+
+    /** Obligatorio en Compras y Deudas; en las demás listas no hay precio. */
+    private static BigDecimal validarPrecio(ListaPendientes lista, BigDecimal precio) {
+        if (!lista.llevaPrecio()) {
+            return null;
+        }
+        BigDecimal valido = Validar.dinero(precio, "El precio");
+        if (valido.signum() < 0) {
+            throw new SolicitudInvalidaException("El precio debe ser 0 o mayor.");
+        }
+        return valido;
     }
 
     private Pendiente bloquearConNumero(Long id) {

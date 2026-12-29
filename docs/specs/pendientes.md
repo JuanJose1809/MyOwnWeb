@@ -42,6 +42,7 @@ Relaciones: cada pendiente pertenece a una lista y a un mes. Los pendientes con 
 24. Agregar un pendiente con fecha pide fecha, concepto y urgencia del 1 al 10.
 25. Se pueden eliminar pendientes desde la ventana del día.
 26. Hay botones para moverse a los meses siguientes y anteriores.
+27. Un pendiente ya creado se puede modificar con un botón (de `VISION.md`): el texto en todos, el precio en Compras y Deudas, y el concepto y la urgencia en los que llevan fecha. Modificarlo no cambia si está tachado.
 
 ## Propuesto por Claude, falta tu aprobación
 - El paso de mes de la regla 15 se aplica **solo a los pendientes sin fecha**. A uno con fecha no se le cambia la fecha que tú pusiste.
@@ -55,7 +56,7 @@ Relaciones: cada pendiente pertenece a una lista y a un mes. Los pendientes con 
 
 ## Preguntas abiertas
 - Un pendiente con fecha que ya pasó y nunca se borró, ¿qué debe hacer? ¿Se queda en su día, se mueve, o avisa de algún modo?
-- ¿Se puede editar un pendiente ya creado (cambiarle el texto, la urgencia o el precio)? `VISION.md` dice que un botón permite modificar y que en compras se ajusta el valor, pero la página todavía no lo tiene.
+- ¿Quieres poder cambiar también la fecha de un pendiente del calendario? Hoy hay que eliminarlo y crearlo en el otro día.
 - ¿Los títulos de Interés, Proyectos, Pendientes CP y Pendientes LP también deberían ser editables, como el de Estudio?
 
 ## Endpoints
@@ -65,6 +66,7 @@ Sin fecha, en `/api/pendientes/sin-fecha`. `{lista}` es `ESTUDIO`, `INTERES`, `P
 - `GET /`: título de Estudio y todos los pendientes, también los borrados.
 - `PUT /titulo-estudio`: `{ titulo }`. Vacío vuelve a "Estudio".
 - `POST /listas/{lista}`: `{ texto, numero, precio }`. El número solo cuenta en Interés y Proyectos, y el precio solo en Compras.
+- `PUT /{id}`: `{ texto, precio }`. Lo modifica; el precio solo cuenta en Compras.
 - `PUT /{id}/borrado` lo tacha y `DELETE /{id}/borrado` le quita el tachado.
 - `POST /{id}/sumar` y `POST /{id}/restar`: de a uno, solo en Interés y Proyectos.
 - `DELETE /{id}`: lo elimina del todo.
@@ -72,6 +74,7 @@ Sin fecha, en `/api/pendientes/sin-fecha`. `{lista}` es `ESTUDIO`, `INTERES`, `P
 Con fecha, en `/api/pendientes/con-fecha`.
 - `GET /?desde=&hasta=`: por fecha y, en cada día, por urgencia. Los dos límites son opcionales.
 - `POST /`: `{ fecha, concepto, urgencia }`.
+- `PUT /{id}`: `{ concepto, urgencia }`.
 - `PUT /{id}/borrado`, `DELETE /{id}/borrado` y `DELETE /{id}`: igual que arriba.
 
 ## Errores

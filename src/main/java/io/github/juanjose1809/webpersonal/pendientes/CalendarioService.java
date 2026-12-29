@@ -39,10 +39,16 @@ public class CalendarioService {
             throw new SolicitudInvalidaException("Escribe una fecha válida.");
         }
         String limpio = Validar.texto(concepto, "El concepto");
-        if (urgencia == null || urgencia < 1 || urgencia > 10) {
-            throw new SolicitudInvalidaException("La urgencia va del 1 al 10.");
-        }
-        return repository.save(new PendienteConFecha(usuarioActualProvider.obtener(), fecha, limpio, urgencia));
+        return repository.save(new PendienteConFecha(
+                usuarioActualProvider.obtener(), fecha, limpio, validarUrgencia(urgencia)));
+    }
+
+    /** Regla 27: cambia el concepto y la urgencia. La fecha y el tachado quedan igual. */
+    @Transactional
+    public PendienteConFecha editar(Long id, String concepto, Integer urgencia) {
+        PendienteConFecha pendiente = buscar(id);
+        pendiente.editar(Validar.texto(concepto, "El concepto"), validarUrgencia(urgencia));
+        return pendiente;
     }
 
     @Transactional
@@ -55,6 +61,13 @@ public class CalendarioService {
     @Transactional
     public void eliminar(Long id) {
         repository.delete(buscar(id));
+    }
+
+    private static int validarUrgencia(Integer urgencia) {
+        if (urgencia == null || urgencia < 1 || urgencia > 10) {
+            throw new SolicitudInvalidaException("La urgencia va del 1 al 10.");
+        }
+        return urgencia;
     }
 
     private PendienteConFecha buscar(Long id) {
