@@ -13,6 +13,11 @@ public class AuthErrorHandler {
         return ResponseEntity.badRequest().body(new ErrorResponse(ex.getMessage()));
     }
 
+    @ExceptionHandler(CodigoInvitacionInvalidoException.class)
+    public ResponseEntity<ErrorResponse> manejarCodigoInvalido(CodigoInvitacionInvalidoException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ErrorResponse(ex.getMessage()));
+    }
+
     @ExceptionHandler(NombreUsuarioDuplicadoException.class)
     public ResponseEntity<ErrorResponse> manejarDuplicado(NombreUsuarioDuplicadoException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponse(ex.getMessage()));

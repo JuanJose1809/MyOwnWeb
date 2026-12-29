@@ -1,0 +1,20 @@
+# Render lee este archivo al crear el servicio (docs/PUBLICACION.md).
+services:
+  - type: web
+    name: web-personal-juanjo
+    runtime: docker
+    plan: free          # no cambiar sin querer: los demás planes cobran
+    region: virginia    # la misma zona de la base en Neon, y la más cercana a Colombia
+    branch: main
+    autoDeployTrigger: commit
+    healthCheckPath: /portafolio
+    envVars:
+      # sync: false = Render pide el valor en pantalla y no queda en el repositorio.
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: REGISTRO_CODIGO
+        sync: false

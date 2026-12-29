@@ -59,6 +59,9 @@ En local no hay que configurar nada. Para otra base de datos se usan estas varia
 | `DB_URL` | `jdbc:postgresql://localhost:5433/web_personal` |
 | `DB_USERNAME` | `dev` |
 | `DB_PASSWORD` | `solo_local` (solo para desarrollo) |
+| `REGISTRO_CODIGO` | vacío: en local cualquiera se registra |
+
+Para publicarla en Render y Neon: `docs/PUBLICACION.md`.
 
 ## Cómo se hizo
 Desarrollado con Claude Code. Yo defino los requisitos y las reglas de negocio, y reviso el resultado.

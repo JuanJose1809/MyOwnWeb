@@ -26,17 +26,20 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository securityContextRepository;
     private final RegistroService registroService;
+    private final CodigoInvitacion codigoInvitacion;
     private final UsuarioRepository usuarioRepository;
     private final CsrfTokenRepository csrfTokenRepository;
 
     public AuthController(AuthenticationManager authenticationManager,
                            SecurityContextRepository securityContextRepository,
                            RegistroService registroService,
+                           CodigoInvitacion codigoInvitacion,
                            UsuarioRepository usuarioRepository,
                            CsrfTokenRepository csrfTokenRepository) {
         this.authenticationManager = authenticationManager;
         this.securityContextRepository = securityContextRepository;
         this.registroService = registroService;
+        this.codigoInvitacion = codigoInvitacion;
         this.usuarioRepository = usuarioRepository;
         this.csrfTokenRepository = csrfTokenRepository;
     }
@@ -44,6 +47,7 @@ public class AuthController {
     @PostMapping("/registro")
     @ResponseStatus(HttpStatus.CREATED)
     public void registro(@RequestBody RegistroRequest solicitud) {
+        codigoInvitacion.comprobar(solicitud.codigoInvitacion());
         registroService.registrar(solicitud.nombreUsuario(), solicitud.contrasena());
     }
 
