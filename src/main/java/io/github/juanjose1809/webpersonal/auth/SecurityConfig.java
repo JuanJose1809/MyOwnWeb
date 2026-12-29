@@ -36,6 +36,8 @@ import java.nio.charset.StandardCharsets;
 @EnableWebSecurity
 public class SecurityConfig {
 
+    private static final String WEBHOOK_WHATSAPP = "/api/whatsapp/webhook";
+
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
@@ -62,7 +64,9 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http, SecurityContextRepository securityContextRepository,
                                            CsrfTokenRepository csrfTokenRepository) throws Exception {
         http
-                .csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokenRepository))
+                .csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokenRepository)
+                        // Lo llama Meta, no un navegador: su firma reemplaza al token.
+                        .ignoringRequestMatchers(WEBHOOK_WHATSAPP))
                 .securityContext(sc -> sc.securityContextRepository(securityContextRepository))
                 .addFilterBefore(new SoloLecturaDemoFilter(), AuthorizationFilter.class)
                 .authorizeHttpRequests(auth -> auth
@@ -71,6 +75,7 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/", "/portafolio", "/portafolio/**").permitAll()
                         .requestMatchers("/auth/**", "/api/auth/**").permitAll()
+                        .requestMatchers(WEBHOOK_WHATSAPP).permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((request, response, authException) -> {

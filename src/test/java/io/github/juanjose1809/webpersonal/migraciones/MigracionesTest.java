@@ -107,6 +107,7 @@ class MigracionesTest {
         base.execute("drop schema public cascade");
         base.execute("create schema public");
         cargarBaseAnterior();
+        abrirYCerrarAplicacion(ADOPTAR); // aplica también las migraciones posteriores a V1
 
         assertThat(esquema()).isEqualTo(desdeCero);
     }
