@@ -1,8 +1,10 @@
 package io.github.juanjose1809.webpersonal.auth;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -10,8 +12,15 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfException;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 /**
  * Parte pública (portafolio, demo, login, registro) vs. privada (todo lo
@@ -19,9 +28,9 @@ import org.springframework.security.web.context.SecurityContextRepository;
  * endpoints JSON propios (AuthController), no el formLogin por defecto de
  * Spring Security, por eso no se configura aquí.
  *
- * CSRF queda desactivado: es un proyecto personal de pocos usuarios conocidos
- * y el frontend llama a la API por fetch sin manejar tokens CSRF. Si esto
- * crece, hay que retomarlo (cookie CSRF + header en cada fetch).
+ * Regla 19: el token CSRF va en la cookie XSRF-TOKEN, que las páginas leen y
+ * devuelven en el encabezado X-XSRF-TOKEN (static/auth/csrf.js). Otra web puede
+ * hacer que el navegador envíe la cookie, pero no puede leerla para copiarla.
  */
 @Configuration
 @EnableWebSecurity
@@ -43,21 +52,48 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http, SecurityContextRepository securityContextRepository)
-            throws Exception {
+    public CsrfTokenRepository csrfTokenRepository() {
+        CookieCsrfTokenRepository repositorio = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        repositorio.setCookieCustomizer(cookie -> cookie.sameSite("Lax"));
+        return repositorio;
+    }
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http, SecurityContextRepository securityContextRepository,
+                                           CsrfTokenRepository csrfTokenRepository) throws Exception {
         http
-                .csrf(csrf -> csrf.disable())
+                .csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokenRepository))
                 .securityContext(sc -> sc.securityContextRepository(securityContextRepository))
+                .addFilterBefore(new SoloLecturaDemoFilter(), AuthorizationFilter.class)
                 .authorizeHttpRequests(auth -> auth
+                        // La página interna /error no pide sesión: si la pidiera, un 401
+                        // de la API terminaría convertido en una redirección al login.
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers("/", "/portafolio", "/portafolio/**").permitAll()
                         .requestMatchers("/auth/**", "/api/auth/**").permitAll()
                         .anyRequest().authenticated())
-                .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, authException) -> {
-                    if (request.getRequestURI().startsWith("/api/")) {
-                        response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
-                    } else {
-                        response.sendRedirect("/auth/login.html");
-                    }
-                }));
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            if (request.getRequestURI().startsWith("/api/")) {
+                                response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
+                            } else {
+                                response.sendRedirect("/auth/login.html");
+                            }
+                        })
+                        .accessDeniedHandler((request, response, denegado) -> {
+                            if (denegado instanceof CsrfException) {
+                                responderPaginaVencida(response);
+                            } else {
+                                response.sendError(HttpServletResponse.SC_FORBIDDEN);
+                            }
+                        }));
         return http.build();
+    }
+
+    private static void responderPaginaVencida(HttpServletResponse response) throws IOException {
+        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        response.getWriter().write("{\"mensaje\":\"La página venció. Recárgala e intenta de nuevo.\"}");
     }
 }

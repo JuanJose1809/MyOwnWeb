@@ -24,22 +24,19 @@ function claveDeMes(fecha) {
     return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}`;
 }
 
-function cargarTodo() {
-    const guardado = localStorage.getItem(CLAVE);
-    if (!guardado) {
-        return {};
-    }
-    try {
-        return JSON.parse(guardado);
-    } catch (error) {
-        return {}; // si el JSON quedó corrupto, se empieza de cero
-    }
+const todo = Almacen.leer(CLAVE) || {};
+
+function restaurar() {
+    Object.keys(todo).forEach((mes) => delete todo[mes]);
+    Object.assign(todo, Almacen.leer(CLAVE));
+    renderizarTodo();
 }
 
-const todo = cargarTodo();
-
 function guardar() {
-    localStorage.setItem(CLAVE, JSON.stringify(todo));
+    if (Almacen.rechazarEnDemo(restaurar)) {
+        return;
+    }
+    Almacen.escribir(CLAVE, todo);
 }
 
 /**
@@ -64,7 +61,10 @@ function datosDelMes() {
             mensual: base ? copiar(base.mensual) : [],
             notas: '',
         };
-        guardar();
+        // Una hoja en blanco no se guarda hasta que se escriba algo en ella.
+        if (base) {
+            Almacen.escribir(CLAVE, todo);
+        }
     }
     return todo[clave];
 }

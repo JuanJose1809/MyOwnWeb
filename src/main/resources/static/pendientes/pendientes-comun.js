@@ -1,7 +1,7 @@
 /**
  * Estado y piezas que comparten las dos vistas de Pendientes (con fecha y sin
- * fecha). Por ahora todo vive en localStorage; cuando esto pase al servidor,
- * este archivo es el único que cambia.
+ * fecha). Por ahora todo vive en el navegador, a través de Almacen, que separa
+ * los datos por cuenta.
  *
  * Dos conceptos distintos sobre un pendiente:
  * - eliminar: desaparece para siempre.
@@ -35,22 +35,6 @@ const Pendientes = (function () {
     function formatearFecha(fechaIso) {
         const [anio, mes, dia] = fechaIso.split('-');
         return `${dia}/${mes}/${anio}`;
-    }
-
-    function leer(clave) {
-        const guardado = localStorage.getItem(clave);
-        if (!guardado) {
-            return null;
-        }
-        try {
-            return JSON.parse(guardado);
-        } catch (error) {
-            return null; // si el JSON quedó corrupto, se empieza de cero
-        }
-    }
-
-    function escribir(clave, valor) {
-        localStorage.setItem(clave, JSON.stringify(valor));
     }
 
     // --- sin fecha ---------------------------------------------------------
@@ -98,7 +82,7 @@ const Pendientes = (function () {
 
     function cargarSinFecha() {
         const mes = mesActual();
-        const crudo = leer(CLAVE_SIN_FECHA);
+        const crudo = Almacen.leer(CLAVE_SIN_FECHA);
         if (!crudo) {
             return {
                 tituloEstudio: 'Estudio',
@@ -125,13 +109,13 @@ const Pendientes = (function () {
     }
 
     function guardarSinFecha(estado) {
-        escribir(CLAVE_SIN_FECHA, estado);
+        Almacen.escribir(CLAVE_SIN_FECHA, estado);
     }
 
     // --- con fecha ---------------------------------------------------------
 
     function cargarConFecha() {
-        const crudo = leer(CLAVE_CON_FECHA) || [];
+        const crudo = Almacen.leer(CLAVE_CON_FECHA) || [];
         return crudo.map((p) => ({
             id: p.id || generarId(),
             fecha: p.fecha,
@@ -142,7 +126,7 @@ const Pendientes = (function () {
     }
 
     function guardarConFecha(lista) {
-        escribir(CLAVE_CON_FECHA, lista);
+        Almacen.escribir(CLAVE_CON_FECHA, lista);
     }
 
     // --- historial ---------------------------------------------------------

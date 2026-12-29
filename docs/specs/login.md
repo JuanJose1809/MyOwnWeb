@@ -17,11 +17,23 @@ Que cada persona (hasta unas 5, sin límite técnico) tenga su propia cuenta y v
 7. Los datos reales nunca aparecen en la demo ni en el repo público.
 8. Ninguna petición acepta el id de usuario desde el navegador; siempre se usa el de la sesión iniciada.
 
-## Propuestas pendientes de tu aprobación
-No me preguntaste esto, así que lo propongo con un valor razonable; dime si algo no te sirve y lo cambiamos antes de programar:
 9. El nombre de usuario debe tener entre 3 y 20 caracteres (letras, números y guion bajo), sin espacios.
 10. La contraseña debe tener al menos 8 caracteres.
 11. Si el nombre de usuario ya existe, el registro falla sin crear una cuenta duplicada.
+
+### Demo y datos del navegador
+14. La cuenta demo no puede crear, corregir ni borrar nada. El servidor lo bloquea en un solo lugar para todos los endpoints, también los futuros. Solo se exceptúan iniciar y cerrar sesión; registrar una cuenta con la demo abierta también se rechaza.
+15. La demo muestra datos inventados en los cuatro módulos. En pendientes, hábitos y finanzas esos datos viven en memoria: la demo nunca lee ni escribe los datos guardados en el navegador. Si alguien intenta editar, ve "La cuenta demo es de solo lectura." y la pantalla vuelve a los datos originales.
+16. Mientras pendientes, hábitos y finanzas sigan en localStorage, cada cuenta usa sus propias claves: `cuenta:<nombre de usuario>:<módulo>`.
+17. Los datos guardados antes de separar las claves no se pierden. En `/respaldo/index.html` se descargan primero y después se mueven a la cuenta con la que se entró. Nunca se sobrescribe lo que esa cuenta ya tenga.
+
+### Página de entrada
+18. Al iniciar sesión, también con la demo o después de crear una cuenta, se llega al calendario de Pendientes (`/pendientes/calendario.html`). El botón "Entrar" del portafolio lleva a la misma página; sin sesión, pasa primero por el login. La portada pública sigue siendo el portafolio.
+
+### Envíos desde otras páginas (CSRF)
+19. Todo POST, PUT, PATCH o DELETE debe llevar un token que solo conocen las páginas de esta web, también para iniciar sesión y crear cuenta. Sin token, o con uno falso, el servidor responde 403 y no cambia nada. Al iniciar y al cerrar sesión se entrega un token nuevo, y al entrar también cambia el identificador de la sesión. Si el servidor no cierra la sesión, la página lo avisa y no manda al login.
+
+## Propuestas pendientes de tu aprobación
 12. La sesión dura mientras el navegador esté abierto (cookie de sesión); no hay "recordarme" por ahora.
 13. No hay recuperación de contraseña por correo (no se pidió correo). Si alguien la olvida, se la restableces tú a mano en la base de datos.
 
@@ -39,8 +51,17 @@ No me preguntaste esto, así que lo propongo con un valor razonable; dime si alg
 - Usuario o contraseña incorrectos al iniciar sesión → 401 "Usuario o contraseña incorrectos." (mensaje genérico, no dice cuál de los dos está mal).
 - Acceder a una parte privada sin sesión iniciada → 401 (el navegador redirige a `/login`).
 - La cuenta demo intenta crear, corregir o borrar algo → 403 "La cuenta demo es de solo lectura."
+- Falta el token CSRF o no es válido → 403 "La página venció. Recárgala e intenta de nuevo."
 
 ## Casos de prueba
 1. Dado que no existe el usuario "juanjo", cuando se registra con una contraseña válida, entonces la cuenta se crea y puede iniciar sesión con esas credenciales.
 2. Dado que ya existe el usuario "juanjo", cuando alguien intenta registrarse con ese mismo nombre, entonces el registro falla con 409 y no se crea una segunda cuenta.
 3. Dado que la cuenta demo tiene datos inventados cargados, cuando intenta registrar una serie de gym, entonces la operación se rechaza con 403 y los datos de la demo no cambian.
+4. Dada la sesión de la demo, cuando se envía cualquier POST, PUT, PATCH o DELETE distinto de iniciar o cerrar sesión, entonces responde 403, aunque la ruta sea nueva.
+5. Dado que entré con mi cuenta y guardé datos, cuando cierro sesión y entro a la demo en el mismo navegador, entonces no aparece nada mío y mis datos guardados no cambian.
+6. Dados datos anteriores sin cuenta, cuando los descargo y los muevo a mi cuenta, entonces aparecen completos en ella y las claves viejas desaparecen.
+7. Dada una contraseña válida, cuando se crea la cuenta, entonces en la base solo queda su hash.
+8. Dada una cuenta o la demo, cuando inicia sesión, entonces llega al calendario de Pendientes y no a gym.
+9. Dado cualquier envío sin token o con uno falso, cuando llega al servidor, entonces responde 403 y nada cambia, aunque la ruta sea nueva.
+10. Dada una sesión abierta, cuando se intenta cerrarla sin token, entonces sigue abierta; con el token se cierra.
+11. Dado un token de antes de iniciar sesión, cuando se usa después de entrar, entonces responde 403.

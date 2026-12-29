@@ -2,7 +2,15 @@ const el = (id) => document.getElementById(id);
 
 const estado = Pendientes.cargarSinFecha();
 
+function restaurar() {
+    Object.assign(estado, Pendientes.cargarSinFecha());
+    renderizarTodo();
+}
+
 function guardar() {
+    if (Almacen.rechazarEnDemo(restaurar)) {
+        return;
+    }
     Pendientes.guardarSinFecha(estado);
 }
 
@@ -162,7 +170,12 @@ function renderizarTodo() {
 }
 
 el('titulo-estudio').addEventListener('blur', () => {
-    estado.tituloEstudio = el('titulo-estudio').textContent.trim() || 'Estudio';
+    const titulo = el('titulo-estudio').textContent.trim() || 'Estudio';
+    if (titulo === estado.tituloEstudio) {
+        el('titulo-estudio').textContent = titulo;
+        return;
+    }
+    estado.tituloEstudio = titulo;
     guardar();
     Pendientes.refrescarHistorial();
 });
@@ -244,5 +257,4 @@ el('form-compras').addEventListener('submit', (evento) => {
 });
 
 Pendientes.montarHistorial();
-guardar();
 renderizarTodo();

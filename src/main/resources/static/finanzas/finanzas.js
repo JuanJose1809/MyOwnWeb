@@ -47,22 +47,22 @@ function nombreDeMes(clave) {
 }
 
 function cargar() {
-    const guardado = localStorage.getItem(CLAVE);
-    if (!guardado) {
-        return { fondos: [], deudas: [] };
-    }
-    try {
-        const datos = JSON.parse(guardado);
-        return { fondos: datos.fondos || [], deudas: datos.deudas || [] };
-    } catch (error) {
-        return { fondos: [], deudas: [] }; // JSON corrupto: se empieza de cero
-    }
+    const datos = Almacen.leer(CLAVE) || {};
+    return { fondos: datos.fondos || [], deudas: datos.deudas || [] };
 }
 
 const estado = cargar();
 
+function restaurar() {
+    Object.assign(estado, cargar());
+    renderizarTodo();
+}
+
 function guardar() {
-    localStorage.setItem(CLAVE, JSON.stringify(estado));
+    if (Almacen.rechazarEnDemo(restaurar)) {
+        return;
+    }
+    Almacen.escribir(CLAVE, estado);
 }
 
 /** Saldo = lo que se puso al crearlo, más lo que entró, menos lo que salió. */
