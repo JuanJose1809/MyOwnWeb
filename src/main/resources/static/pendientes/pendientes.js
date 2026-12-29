@@ -35,9 +35,19 @@ function botonEliminar(item) {
     return boton;
 }
 
-function acciones(item) {
+/** Las compras llevan además el precio. */
+function botonEditar(fila, item) {
+    const campos = [{ nombre: 'texto', valor: item.texto, type: 'text', maxlength: 500, 'aria-label': 'Texto' }];
+    if (item.precio !== null) {
+        campos.push({ nombre: 'precio', valor: item.precio, type: 'number', min: 0, step: 0.01, 'aria-label': 'Precio' });
+    }
+    return Pendientes.botonEditar(fila, campos, (datos) => cambiar('PUT', `/${item.id}`, datos));
+}
+
+function acciones(fila, item) {
     const contenedor = document.createElement('div');
     contenedor.className = 'item-acciones';
+    contenedor.appendChild(botonEditar(fila, item));
     contenedor.appendChild(botonMarcar(item));
     contenedor.appendChild(botonEliminar(item));
     return contenedor;
@@ -52,7 +62,7 @@ function filaTexto(item) {
     titulo.textContent = item.texto;
     fila.appendChild(titulo);
 
-    fila.appendChild(acciones(item));
+    fila.appendChild(acciones(fila, item));
     return fila;
 }
 
@@ -96,7 +106,7 @@ function filaContador(item) {
     contador.appendChild(mas);
 
     fila.appendChild(contador);
-    fila.appendChild(acciones(item));
+    fila.appendChild(acciones(fila, item));
     return fila;
 }
 
@@ -128,7 +138,7 @@ function renderizarCompras() {
         precio.textContent = `$${item.precio}`;
         fila.appendChild(precio);
 
-        fila.appendChild(acciones(item));
+        fila.appendChild(acciones(fila, item));
         contenedor.appendChild(fila);
     });
 

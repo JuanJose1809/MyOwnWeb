@@ -261,6 +261,65 @@ const Pendientes = (function () {
         renderizarHistorial();
     }
 
+    /**
+     * Botón que cambia la fila por un formulario con sus datos (regla 27). Enter
+     * guarda y Escape la deja como estaba. campos: [{ nombre, valor, ...atributos }].
+     */
+    function botonEditar(fila, campos, guardar) {
+        const boton = document.createElement('button');
+        boton.type = 'button';
+        boton.className = 'item-editar';
+        boton.textContent = '✎';
+        boton.title = 'Modificar';
+        boton.addEventListener('click', () => abrirEdicion(fila, campos, guardar));
+        return boton;
+    }
+
+    function abrirEdicion(fila, campos, guardar) {
+        const original = Array.from(fila.childNodes);
+        const formulario = document.createElement('form');
+        formulario.className = 'form-editar';
+        const entradas = campos.map(({ nombre, valor, ...atributos }) => {
+            const entrada = document.createElement('input');
+            entrada.name = nombre;
+            entrada.required = true;
+            Object.entries(atributos).forEach(([atributo, dato]) => entrada.setAttribute(atributo, dato));
+            entrada.value = valor;
+            return entrada;
+        });
+        const aceptar = document.createElement('button');
+        aceptar.type = 'submit';
+        aceptar.textContent = '✓';
+        aceptar.title = 'Guardar';
+        const cancelar = document.createElement('button');
+        cancelar.type = 'button';
+        cancelar.className = 'item-marcar';
+        cancelar.textContent = '✕';
+        cancelar.title = 'Cancelar';
+        formulario.append(...entradas, aceptar, cancelar);
+
+        const cerrar = () => fila.replaceChildren(...original);
+        cancelar.addEventListener('click', cerrar);
+        formulario.addEventListener('keydown', (evento) => {
+            if (evento.key === 'Escape') {
+                evento.stopPropagation(); // que no cierre también la ventana del día
+                cerrar();
+            }
+        });
+        formulario.addEventListener('submit', async (evento) => {
+            evento.preventDefault();
+            const datos = {};
+            entradas.forEach((entrada) => {
+                datos[entrada.name] = entrada.type === 'number' ? Number(entrada.value) : entrada.value.trim();
+            });
+            aceptar.disabled = true;
+            await guardar(datos);
+            aceptar.disabled = false; // sin conexión la fila sigue abierta, con lo escrito
+        });
+        fila.replaceChildren(formulario);
+        entradas[0].focus();
+    }
+
     return {
         RUTA_SIN_FECHA,
         RUTA_CON_FECHA,
@@ -268,6 +327,7 @@ const Pendientes = (function () {
         tituloEstudio: () => sinFecha.tituloEstudio,
         deLista: (lista) => sinFecha.pendientes.filter((item) => item.lista === lista),
         conFecha: () => conFecha,
+        botonEditar,
         montarHistorial,
         refrescarHistorial: renderizarHistorial,
     };

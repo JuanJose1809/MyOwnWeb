@@ -118,6 +118,11 @@ function renderizarModal() {
         const acciones = document.createElement('div');
         acciones.className = 'item-acciones';
 
+        acciones.appendChild(Pendientes.botonEditar(fila, [
+            { nombre: 'concepto', valor: pendiente.concepto, type: 'text', maxlength: 500, 'aria-label': 'Concepto' },
+            { nombre: 'urgencia', valor: pendiente.urgencia, type: 'number', min: 1, max: 10, 'aria-label': 'Urgencia' },
+        ], (datos) => cambiar('PUT', `/${pendiente.id}`, datos)));
+
         const marcar = document.createElement('button');
         marcar.type = 'button';
         marcar.className = 'item-marcar';

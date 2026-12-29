@@ -24,6 +24,9 @@ public class PendienteController {
     public record AgregarRequest(String texto, Integer numero, BigDecimal precio) {
     }
 
+    public record EditarRequest(String texto, BigDecimal precio) {
+    }
+
     public record TituloRequest(String titulo) {
     }
 
@@ -49,6 +52,11 @@ public class PendienteController {
     public PendienteResponse agregar(@PathVariable ListaPendientes lista, @RequestBody AgregarRequest solicitud) {
         return PendienteResponse.de(pendienteService.agregar(
                 lista, solicitud.texto(), solicitud.numero(), solicitud.precio()));
+    }
+
+    @PutMapping("/{id}")
+    public PendienteResponse editar(@PathVariable Long id, @RequestBody EditarRequest solicitud) {
+        return PendienteResponse.de(pendienteService.editar(id, solicitud.texto(), solicitud.precio()));
     }
 
     @PutMapping("/{id}/borrado")

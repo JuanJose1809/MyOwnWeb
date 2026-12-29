@@ -56,6 +56,11 @@ public class Pendiente {
         this.precio = precio;
     }
 
+    public void editar(String texto, BigDecimal precio) {
+        this.texto = texto;
+        this.precio = precio;
+    }
+
     /** Si ya estaba borrado conserva el mes en que se completó. */
     public void borrar(YearMonth mes) {
         if (mesCompletado == null) {
