@@ -87,6 +87,79 @@ const Almacen = (function () {
         ocultarAviso = setTimeout(() => { aviso.hidden = true; }, 4000);
     }
 
+    const NO_CARGO = 'No se pudieron cargar los datos. Recarga la página.';
+
+    /** Lectura del servidor. Con la sesión vencida manda al login. */
+    async function pedir(ruta) {
+        const respuesta = await fetch(ruta, { cache: 'no-store' });
+        if (respuesta.status === 401) {
+            window.location.replace('/auth/login.html');
+        }
+        if (!respuesta.ok) {
+            throw new Error(`No se pudo leer ${ruta}`);
+        }
+        return respuesta.json();
+    }
+
+    /** Devuelve '' si el servidor aceptó el cambio, o el motivo para mostrarlo. */
+    async function enviar(metodo, ruta, cuerpo) {
+        try {
+            const respuesta = await enviarConToken(ruta, {
+                method: metodo,
+                headers: { 'Content-Type': 'application/json' },
+                body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+            });
+            if (respuesta.ok) {
+                return '';
+            }
+            if (respuesta.status === 401) {
+                return 'Tu sesión se cerró. Entra de nuevo.';
+            }
+            const error = await respuesta.json().catch(() => ({}));
+            return error.mensaje || 'No se pudo guardar el cambio.';
+        } catch (error) {
+            return 'No hay conexión con el servidor. El cambio no se guardó.';
+        }
+    }
+
+    let cola = Promise.resolve();
+    let enCola = 0;
+    let recargaPendiente = false;
+
+    /**
+     * Manda un cambio al servidor. Los cambios van de a uno y en orden, para que
+     * varios clics seguidos no se crucen. Al terminar el último se llama a
+     * recargar, que vuelve a mostrar lo que quedó guardado de verdad: así, si el
+     * servidor rechaza algo (la demo, por ejemplo), la pantalla vuelve atrás.
+     * Con soloSiFalla, recargar se llama únicamente en ese caso.
+     * Devuelve true si se guardó.
+     */
+    function cambiar(metodo, ruta, cuerpo, recargar, { soloSiFalla = false } = {}) {
+        enCola += 1;
+        const resultado = cola.then(async () => {
+            const error = await enviar(metodo, ruta, cuerpo);
+            enCola -= 1;
+            if (error) {
+                avisar(error);
+                recargaPendiente = true;
+            } else if (!soloSiFalla) {
+                recargaPendiente = true;
+            }
+            if (enCola === 0 && recargaPendiente) {
+                recargaPendiente = false;
+                await recargar().catch(() => avisar(NO_CARGO));
+            }
+            return !error;
+        });
+        cola = resultado;
+        return resultado;
+    }
+
+    /** Primera carga de una página: si falla, lo dice y no queda en blanco sin explicación. */
+    function cargar(recargar) {
+        recargar().catch(() => { mostrarAviso().textContent = NO_CARGO; });
+    }
+
     function avisarDatosAnteriores() {
         const hay = CLAVES_ANTERIORES.some((clave) => localStorage.getItem(clave) !== null);
         if (!hay || window.location.pathname.startsWith('/respaldo/')) {
@@ -133,7 +206,7 @@ const Almacen = (function () {
 
     const scripts = document.currentScript.dataset.scripts.split(' ').filter(Boolean);
     iniciar(scripts).catch(() => {
-        mostrarAviso().textContent = 'No se pudieron cargar los datos. Recarga la página.';
+        mostrarAviso().textContent = NO_CARGO;
     });
 
     return {
@@ -144,5 +217,8 @@ const Almacen = (function () {
         leer,
         escribir,
         rechazarEnDemo,
+        pedir,
+        cambiar,
+        cargar,
     };
 })();

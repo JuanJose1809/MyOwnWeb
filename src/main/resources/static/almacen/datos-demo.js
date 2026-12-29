@@ -13,24 +13,12 @@ const DatosDemo = (function () {
     const enDias = (dias) => fechaIso(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + dias));
 
     const mes = mesIso(hoy);
-    const mesAnterior = mesIso(new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1));
 
     let consecutivo = 0;
     const id = () => {
         consecutivo += 1;
         return `demo-${consecutivo}`;
     };
-
-    const texto = (contenido, completadoEn) => ({
-        id: id(), texto: contenido, borrado: Boolean(completadoEn), mes: completadoEn || mes,
-    });
-    const contador = (contenido, numero) => ({ ...texto(contenido), numero });
-    const compra = (nombre, precio, completadoEn) => ({
-        id: id(), nombre, precio, borrado: Boolean(completadoEn), mes: completadoEn || mes,
-    });
-    const conFecha = (dias, concepto, urgencia, borrado = false) => ({
-        id: id(), fecha: enDias(dias), concepto, urgencia, borrado,
-    });
 
     /** Marca los días ya pasados del mes; falla uno de cada `cadaCuantos`. */
     function marcasHastaHoy(cadaCuantos) {
@@ -46,22 +34,6 @@ const DatosDemo = (function () {
     });
 
     return {
-        'pendientes-sin-fecha': {
-            tituloEstudio: 'Estudio',
-            estudio: [texto('Curso de fotografía'), texto('Leer un libro de cocina'), texto('Repasar inglés', mesAnterior)],
-            interes: [contador('Cine', 3), contador('Recetas', 2)],
-            proyectos: [contador('Huerta', 4), contador('Álbum', 1)],
-            cp: [texto('Llevar la bicicleta al taller'), texto('Ordenar el escritorio', mes)],
-            lp: [texto('Aprender a tocar guitarra'), texto('Viajar a la costa')],
-            compras: [compra('Lámpara de escritorio', 85000), compra('Audífonos', 140000), compra('Morral', 120000, mesAnterior)],
-        },
-        'pendientes-con-fecha': [
-            conFecha(-2, 'Devolver libros a la biblioteca', 6, true),
-            conFecha(0, 'Pagar el internet', 8),
-            conFecha(0, 'Llamar al veterinario', 4),
-            conFecha(3, 'Entregar el informe del curso', 9),
-            conFecha(7, 'Cumpleaños de Camila', 5),
-        ],
         habitos: {
             [mes]: {
                 daily: [

@@ -1,17 +1,12 @@
 const el = (id) => document.getElementById(id);
 
-const estado = Pendientes.cargarSinFecha();
-
-function restaurar() {
-    Object.assign(estado, Pendientes.cargarSinFecha());
+async function recargar() {
+    await Pendientes.recargar();
     renderizarTodo();
 }
 
-function guardar() {
-    if (Almacen.rechazarEnDemo(restaurar)) {
-        return;
-    }
-    Pendientes.guardarSinFecha(estado);
+function cambiar(metodo, ruta, cuerpo) {
+    return Almacen.cambiar(metodo, `${Pendientes.RUTA_SIN_FECHA}${ruta}`, cuerpo, recargar);
 }
 
 function botonMarcar(item) {
@@ -21,39 +16,34 @@ function botonMarcar(item) {
     boton.textContent = '✓';
     boton.title = item.borrado ? 'Quitar el borrado' : 'Marcar como hecho (borrado)';
     boton.addEventListener('click', () => {
-        item.borrado = !item.borrado;
-        guardar();
-        renderizarTodo();
+        boton.disabled = true;
+        cambiar(item.borrado ? 'DELETE' : 'PUT', `/${item.id}/borrado`);
     });
     return boton;
 }
 
-function botonEliminar(lista, item) {
+function botonEliminar(item) {
     const boton = document.createElement('button');
     boton.type = 'button';
     boton.className = 'item-borrar';
     boton.textContent = '✕';
     boton.title = 'Eliminar';
     boton.addEventListener('click', () => {
-        const indice = lista.indexOf(item);
-        if (indice >= 0) {
-            lista.splice(indice, 1);
-            guardar();
-            renderizarTodo();
-        }
+        boton.disabled = true;
+        cambiar('DELETE', `/${item.id}`);
     });
     return boton;
 }
 
-function acciones(lista, item) {
+function acciones(item) {
     const contenedor = document.createElement('div');
     contenedor.className = 'item-acciones';
     contenedor.appendChild(botonMarcar(item));
-    contenedor.appendChild(botonEliminar(lista, item));
+    contenedor.appendChild(botonEliminar(item));
     return contenedor;
 }
 
-function filaTexto(lista, item) {
+function filaTexto(item) {
     const fila = document.createElement('div');
     fila.className = item.borrado ? 'item-fila item-borrado' : 'item-fila';
 
@@ -62,7 +52,7 @@ function filaTexto(lista, item) {
     titulo.textContent = item.texto;
     fila.appendChild(titulo);
 
-    fila.appendChild(acciones(lista, item));
+    fila.appendChild(acciones(item));
     return fila;
 }
 
@@ -70,7 +60,7 @@ function filaTexto(lista, item) {
  * Filas de Interés y Proyectos: título más un número que se sube o baja.
  * Al llegar a 0 queda borrado solo; si se vuelve a subir, deja de estarlo.
  */
-function filaContador(lista, item) {
+function filaContador(item) {
     const fila = document.createElement('div');
     fila.className = item.borrado ? 'item-fila item-borrado' : 'item-fila';
 
@@ -87,12 +77,7 @@ function filaContador(lista, item) {
     menos.textContent = '−';
     menos.title = 'Restar uno';
     menos.addEventListener('click', () => {
-        item.numero = Math.max(0, item.numero - 1);
-        if (item.numero === 0) {
-            item.borrado = true;
-        }
-        guardar();
-        renderizarTodo();
+        cambiar('POST', `/${item.id}/restar`);
     });
     contador.appendChild(menos);
 
@@ -106,24 +91,19 @@ function filaContador(lista, item) {
     mas.textContent = '+';
     mas.title = 'Sumar uno';
     mas.addEventListener('click', () => {
-        item.numero += 1;
-        if (item.numero > 0) {
-            item.borrado = false;
-        }
-        guardar();
-        renderizarTodo();
+        cambiar('POST', `/${item.id}/sumar`);
     });
     contador.appendChild(mas);
 
     fila.appendChild(contador);
-    fila.appendChild(acciones(lista, item));
+    fila.appendChild(acciones(item));
     return fila;
 }
 
 function renderizarLista(contenedorId, lista, crearFila) {
     const contenedor = el(contenedorId);
     contenedor.innerHTML = '';
-    lista.forEach((item) => contenedor.appendChild(crearFila(lista, item)));
+    lista.forEach((item) => contenedor.appendChild(crearFila(item)));
 }
 
 const ALTURA_MAXIMA_UNA_COLUMNA = 260;
@@ -134,13 +114,13 @@ function renderizarCompras() {
     contenedor.style.maxHeight = '';
     contenedor.innerHTML = '';
 
-    estado.compras.forEach((item) => {
+    Pendientes.deLista('COMPRAS').forEach((item) => {
         const fila = document.createElement('div');
         fila.className = item.borrado ? 'item-fila item-borrado' : 'item-fila';
 
         const titulo = document.createElement('span');
         titulo.className = 'item-titulo';
-        titulo.textContent = item.nombre;
+        titulo.textContent = item.texto;
         fila.appendChild(titulo);
 
         const precio = document.createElement('span');
@@ -148,7 +128,7 @@ function renderizarCompras() {
         precio.textContent = `$${item.precio}`;
         fila.appendChild(precio);
 
-        fila.appendChild(acciones(estado.compras, item));
+        fila.appendChild(acciones(item));
         contenedor.appendChild(fila);
     });
 
@@ -159,25 +139,25 @@ function renderizarCompras() {
 }
 
 function renderizarTodo() {
-    el('titulo-estudio').textContent = estado.tituloEstudio;
-    renderizarLista('lista-estudio', estado.estudio, filaTexto);
-    renderizarLista('lista-interes', estado.interes, filaContador);
-    renderizarLista('lista-proyectos', estado.proyectos, filaContador);
-    renderizarLista('lista-cp', estado.cp, filaTexto);
-    renderizarLista('lista-lp', estado.lp, filaTexto);
+    // Mientras se está escribiendo el título no se pisa lo escrito.
+    if (document.activeElement !== el('titulo-estudio')) {
+        el('titulo-estudio').textContent = Pendientes.tituloEstudio();
+    }
+    renderizarLista('lista-estudio', Pendientes.deLista('ESTUDIO'), filaTexto);
+    renderizarLista('lista-interes', Pendientes.deLista('INTERES'), filaContador);
+    renderizarLista('lista-proyectos', Pendientes.deLista('PROYECTOS'), filaContador);
+    renderizarLista('lista-cp', Pendientes.deLista('CP'), filaTexto);
+    renderizarLista('lista-lp', Pendientes.deLista('LP'), filaTexto);
     renderizarCompras();
     Pendientes.refrescarHistorial();
 }
 
 el('titulo-estudio').addEventListener('blur', () => {
     const titulo = el('titulo-estudio').textContent.trim() || 'Estudio';
-    if (titulo === estado.tituloEstudio) {
-        el('titulo-estudio').textContent = titulo;
-        return;
+    el('titulo-estudio').textContent = titulo;
+    if (titulo !== Pendientes.tituloEstudio()) {
+        cambiar('PUT', '/titulo-estudio', { titulo });
     }
-    estado.tituloEstudio = titulo;
-    guardar();
-    Pendientes.refrescarHistorial();
 });
 
 el('titulo-estudio').addEventListener('keydown', (evento) => {
@@ -187,74 +167,40 @@ el('titulo-estudio').addEventListener('keydown', (evento) => {
     }
 });
 
-function nuevoItem(texto) {
-    return {
-        id: Pendientes.generarId(),
-        texto,
-        borrado: false,
-        mes: Pendientes.mesActual(),
-    };
-}
-
-function manejarFormularioTexto(formId, inputId, lista) {
-    el(formId).addEventListener('submit', (evento) => {
+/**
+ * Agrega a la lista lo escrito en los campos ({ texto: id, precio: id, ... }).
+ * Los vacía enseguida, para que un doble Enter no lo agregue dos veces, y si no
+ * se pudo guardar devuelve lo escrito.
+ */
+function manejarFormulario(formId, lista, campos, obligatorios) {
+    el(formId).addEventListener('submit', async (evento) => {
         evento.preventDefault();
-        const campo = el(inputId);
-        const valor = campo.value.trim();
-        if (!valor) {
+        const escrito = {};
+        Object.entries(campos).forEach(([nombre, id]) => { escrito[nombre] = el(id).value.trim(); });
+        if (obligatorios.some((nombre) => !escrito[nombre])) {
             return;
         }
-        lista.push(nuevoItem(valor));
-        campo.value = '';
-        guardar();
-        renderizarTodo();
-    });
-}
-
-function manejarFormularioContador(formId, inputTextoId, inputNumeroId, lista) {
-    el(formId).addEventListener('submit', (evento) => {
-        evento.preventDefault();
-        const campoTexto = el(inputTextoId);
-        const campoNumero = el(inputNumeroId);
-        const valor = campoTexto.value.trim();
-        if (!valor) {
-            return;
+        Object.values(campos).forEach((id) => { el(id).value = ''; });
+        const guardado = await cambiar('POST', `/listas/${lista}`, {
+            texto: escrito.texto,
+            numero: escrito.numero ? Number(escrito.numero) : null,
+            precio: escrito.precio ? Number(escrito.precio) : null,
+        });
+        if (!guardado && !Almacen.esDemo()) {
+            Object.entries(campos).forEach(([nombre, id]) => { el(id).value = el(id).value || escrito[nombre]; });
         }
-        const item = nuevoItem(valor);
-        item.numero = Math.max(1, Number(campoNumero.value) || 1);
-        lista.push(item);
-        campoTexto.value = '';
-        campoNumero.value = '';
-        guardar();
-        renderizarTodo();
     });
 }
 
-manejarFormularioTexto('form-estudio', 'nuevo-estudio', estado.estudio);
-manejarFormularioTexto('form-cp', 'nuevo-cp', estado.cp);
-manejarFormularioTexto('form-lp', 'nuevo-lp', estado.lp);
-manejarFormularioContador('form-interes', 'nuevo-interes', 'nuevo-interes-numero', estado.interes);
-manejarFormularioContador('form-proyectos', 'nuevo-proyecto', 'nuevo-proyecto-numero', estado.proyectos);
-
-el('form-compras').addEventListener('submit', (evento) => {
-    evento.preventDefault();
-    const nombre = el('nuevo-compra-nombre').value.trim();
-    const precio = el('nuevo-compra-precio').value;
-    if (!nombre || precio === '') {
-        return;
-    }
-    estado.compras.push({
-        id: Pendientes.generarId(),
-        nombre,
-        precio: Number(precio),
-        borrado: false,
-        mes: Pendientes.mesActual(),
-    });
-    el('nuevo-compra-nombre').value = '';
-    el('nuevo-compra-precio').value = '';
-    guardar();
-    renderizarTodo();
-});
+manejarFormulario('form-estudio', 'ESTUDIO', { texto: 'nuevo-estudio' }, ['texto']);
+manejarFormulario('form-cp', 'CP', { texto: 'nuevo-cp' }, ['texto']);
+manejarFormulario('form-lp', 'LP', { texto: 'nuevo-lp' }, ['texto']);
+manejarFormulario('form-interes', 'INTERES',
+    { texto: 'nuevo-interes', numero: 'nuevo-interes-numero' }, ['texto']);
+manejarFormulario('form-proyectos', 'PROYECTOS',
+    { texto: 'nuevo-proyecto', numero: 'nuevo-proyecto-numero' }, ['texto']);
+manejarFormulario('form-compras', 'COMPRAS',
+    { texto: 'nuevo-compra-nombre', precio: 'nuevo-compra-precio' }, ['texto', 'precio']);
 
 Pendientes.montarHistorial();
-renderizarTodo();
+Almacen.cargar(recargar);

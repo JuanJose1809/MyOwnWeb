@@ -72,6 +72,7 @@ class PublicacionTest {
         } finally {
             usuarioRepository.findByNombreUsuario(nombre).ifPresent(usuario -> {
                 jdbc.update("delete from ejercicios where usuario_id = ?", usuario.getId());
+                jdbc.update("delete from pendientes where usuario_id = ?", usuario.getId());
                 usuarioRepository.delete(usuario);
             });
         }

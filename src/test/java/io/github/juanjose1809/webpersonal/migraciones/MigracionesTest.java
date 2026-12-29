@@ -72,6 +72,10 @@ class MigracionesTest {
 
         assertThat(tipoDeLaVersion1()).isEqualTo("BASELINE");
         assertThat(datosDeAna()).hasSize(2).isEqualTo(datosAntes);
+        // Regla 2 de pendientes.md: también las cuentas anteriores reciben los ejemplos.
+        assertThat(base.queryForList("select texto from pendientes p join usuarios u on u.id = p.usuario_id "
+                + "where u.nombre_usuario = 'ana_inventada' order by p.id", String.class))
+                .containsExactly("Semestre 5", "Hábitos Atómicos", "Claude Code");
 
         // Desde la segunda vez abre sin pedir la adopción.
         abrirYCerrarAplicacion();

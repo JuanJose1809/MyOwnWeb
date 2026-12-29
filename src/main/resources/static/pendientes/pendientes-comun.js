@@ -1,7 +1,7 @@
 /**
  * Estado y piezas que comparten las dos vistas de Pendientes (con fecha y sin
- * fecha). Por ahora todo vive en el navegador, a través de Almacen, que separa
- * los datos por cuenta.
+ * fecha). Los datos y las reglas están en el servidor; aquí solo se guarda lo
+ * último que respondió, para mostrarlo.
  *
  * Dos conceptos distintos sobre un pendiente:
  * - eliminar: desaparece para siempre.
@@ -10,17 +10,17 @@
 const Pendientes = (function () {
     'use strict';
 
-    const CLAVE_SIN_FECHA = 'pendientes-sin-fecha';
-    const CLAVE_CON_FECHA = 'pendientes-con-fecha';
+    const RUTA_SIN_FECHA = '/api/pendientes/sin-fecha';
+    const RUTA_CON_FECHA = '/api/pendientes/con-fecha';
+
+    /** { tituloEstudio, pendientes } y la lista del calendario, tal como los dio el servidor. */
+    let sinFecha = { tituloEstudio: 'Estudio', pendientes: [] };
+    let conFecha = [];
 
     const NOMBRES_MES = [
         'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
         'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
     ];
-
-    function generarId() {
-        return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    }
 
     function mesActual() {
         const hoy = new Date();
@@ -37,96 +37,9 @@ const Pendientes = (function () {
         return `${dia}/${mes}/${anio}`;
     }
 
-    // --- sin fecha ---------------------------------------------------------
-
-    function aTexto(item, mes) {
-        if (typeof item === 'string') {
-            return { id: generarId(), texto: item, borrado: false, mes };
-        }
-        return {
-            id: item.id || generarId(),
-            texto: item.texto !== undefined ? item.texto : String(item.nombre || ''),
-            borrado: Boolean(item.borrado),
-            mes: item.mes || mes,
-        };
-    }
-
-    function aContador(item, mes) {
-        const base = aTexto(item, mes);
-        base.numero = (typeof item === 'object' && Number.isFinite(item.numero)) ? item.numero : 1;
-        return base;
-    }
-
-    function aCompra(item, mes) {
-        return {
-            id: item.id || generarId(),
-            nombre: item.nombre,
-            precio: item.precio,
-            borrado: Boolean(item.borrado),
-            mes: item.mes || mes,
-        };
-    }
-
-    /**
-     * Lo que no quedó borrado en meses pasados pasa al mes actual. Lo borrado
-     * conserva su mes para que el historial lo muestre donde se completó.
-     */
-    function pasarAlMesActual(lista) {
-        const actual = mesActual();
-        lista.forEach((item) => {
-            if (!item.borrado && item.mes < actual) {
-                item.mes = actual;
-            }
-        });
-    }
-
-    function cargarSinFecha() {
-        const mes = mesActual();
-        const crudo = Almacen.leer(CLAVE_SIN_FECHA);
-        if (!crudo) {
-            return {
-                tituloEstudio: 'Estudio',
-                estudio: ['Semestre 5', 'Hábitos Atómicos', 'Claude Code'].map((t) => aTexto(t, mes)),
-                interes: [],
-                proyectos: [],
-                cp: [],
-                lp: [],
-                compras: [],
-            };
-        }
-        const estado = {
-            tituloEstudio: crudo.tituloEstudio || 'Estudio',
-            estudio: (crudo.estudio || []).map((i) => aTexto(i, mes)),
-            interes: (crudo.interes || []).map((i) => aContador(i, mes)),
-            proyectos: (crudo.proyectos || []).map((i) => aContador(i, mes)),
-            cp: (crudo.cp || []).map((i) => aTexto(i, mes)),
-            lp: (crudo.lp || []).map((i) => aTexto(i, mes)),
-            compras: (crudo.compras || []).map((i) => aCompra(i, mes)),
-        };
-        [estado.estudio, estado.interes, estado.proyectos, estado.cp, estado.lp, estado.compras]
-            .forEach(pasarAlMesActual);
-        return estado;
-    }
-
-    function guardarSinFecha(estado) {
-        Almacen.escribir(CLAVE_SIN_FECHA, estado);
-    }
-
-    // --- con fecha ---------------------------------------------------------
-
-    function cargarConFecha() {
-        const crudo = Almacen.leer(CLAVE_CON_FECHA) || [];
-        return crudo.map((p) => ({
-            id: p.id || generarId(),
-            fecha: p.fecha,
-            concepto: p.concepto,
-            urgencia: Number(p.urgencia) || 1,
-            borrado: Boolean(p.borrado),
-        }));
-    }
-
-    function guardarConFecha(lista) {
-        Almacen.escribir(CLAVE_CON_FECHA, lista);
+    /** Trae las dos vistas, porque el historial las muestra juntas. */
+    async function recargar() {
+        [sinFecha, conFecha] = await Promise.all([Almacen.pedir(RUTA_SIN_FECHA), Almacen.pedir(RUTA_CON_FECHA)]);
     }
 
     // --- historial ---------------------------------------------------------
@@ -136,40 +49,27 @@ const Pendientes = (function () {
     let mesHistorial = mesActual();
 
     function completadosSinFecha() {
-        const estado = cargarSinFecha();
         const grupos = [
-            [estado.tituloEstudio, estado.estudio],
-            ['Interés', estado.interes],
-            ['Proyectos', estado.proyectos],
-            ['Pendientes CP', estado.cp],
-            ['Pendientes LP', estado.lp],
-            ['Compras y Deudas', estado.compras],
+            ['ESTUDIO', sinFecha.tituloEstudio],
+            ['INTERES', 'Interés'],
+            ['PROYECTOS', 'Proyectos'],
+            ['CP', 'Pendientes CP'],
+            ['LP', 'Pendientes LP'],
+            ['COMPRAS', 'Compras y Deudas'],
         ];
-        const resultado = [];
-        grupos.forEach(([grupo, lista]) => {
-            lista.forEach((item) => {
-                if (!item.borrado) {
-                    return;
-                }
-                const texto = item.texto !== undefined
-                    ? item.texto
-                    : `${item.nombre} ($${item.precio})`;
-                resultado.push({ grupo, texto, mes: item.mes });
-            });
-        });
-        return resultado;
+        return grupos.flatMap(([lista, grupo]) => sinFecha.pendientes
+            .filter((item) => item.lista === lista && item.borrado)
+            .map((item) => ({
+                grupo,
+                texto: lista === 'COMPRAS' ? `${item.texto} ($${item.precio})` : item.texto,
+                mes: item.mesCompletado,
+            })));
     }
 
     function completadosCalendario() {
-        return cargarConFecha()
+        return conFecha
             .filter((p) => p.borrado)
-            .map((p) => ({
-                fecha: p.fecha,
-                concepto: p.concepto,
-                urgencia: p.urgencia,
-                mes: p.fecha.slice(0, 7),
-            }))
-            .sort((a, b) => a.fecha.localeCompare(b.fecha));
+            .map((p) => ({ ...p, mes: p.fecha.slice(0, 7) }));
     }
 
     function mesesConHistorial() {
@@ -362,14 +262,12 @@ const Pendientes = (function () {
     }
 
     return {
-        generarId,
-        mesActual,
-        nombreDeMes,
-        formatearFecha,
-        cargarSinFecha,
-        guardarSinFecha,
-        cargarConFecha,
-        guardarConFecha,
+        RUTA_SIN_FECHA,
+        RUTA_CON_FECHA,
+        recargar,
+        tituloEstudio: () => sinFecha.tituloEstudio,
+        deLista: (lista) => sinFecha.pendientes.filter((item) => item.lista === lista),
+        conFecha: () => conFecha,
         montarHistorial,
         refrescarHistorial: renderizarHistorial,
     };
