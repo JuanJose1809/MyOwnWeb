@@ -3,6 +3,7 @@ package io.github.juanjose1809.webpersonal.gym;
 import io.github.juanjose1809.webpersonal.auth.Usuario;
 import io.github.juanjose1809.webpersonal.auth.UsuarioActualProvider;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,7 +12,10 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -48,18 +52,41 @@ public class EntrenamientoService {
     }
 
     /**
-     * Regla 9: fecha pasada se permite, futura no. Si no se envía fecha, es hoy
-     * (hora de Colombia, por CLAUDE.md).
+     * Regla 15: si el usuario ya tiene un entrenamiento en esa fecha, se devuelve
+     * ese; si no, se crea. Regla 9: fecha pasada se permite, futura no; si no se
+     * envía fecha, es hoy (hora de Colombia, por CLAUDE.md).
+     *
+     * No lleva @Transactional a propósito: cada llamada al repositorio va en su
+     * propia transacción. Así, si dos peticiones simultáneas pasan la búsqueda a
+     * la vez y la restricción de la base rechaza la segunda, esa transacción
+     * queda descartada sola y todavía se puede volver a buscar. Con una
+     * transacción que envolviera todo, el rechazo la dejaría marcada para
+     * deshacer y la segunda búsqueda también fallaría.
      */
-    @Transactional
-    public Entrenamiento crear(LocalDate fecha) {
+    public EntrenamientoObtenido obtenerOCrear(LocalDate fecha) {
         LocalDate hoy = LocalDate.now(reloj);
         LocalDate fechaEfectiva = fecha != null ? fecha : hoy;
         if (fechaEfectiva.isAfter(hoy)) {
             throw new SolicitudInvalidaException("No se puede registrar un entrenamiento en el futuro.");
         }
         Usuario usuario = usuarioActualProvider.obtener();
-        return entrenamientoRepository.save(new Entrenamiento(usuario, fechaEfectiva));
+
+        Optional<Entrenamiento> existente =
+                entrenamientoRepository.findByUsuarioIdAndFecha(usuario.getId(), fechaEfectiva);
+        if (existente.isPresent()) {
+            return new EntrenamientoObtenido(existente.get(), seriesDe(existente.get()), false);
+        }
+
+        try {
+            Entrenamiento nuevo = entrenamientoRepository.saveAndFlush(new Entrenamiento(usuario, fechaEfectiva));
+            return new EntrenamientoObtenido(nuevo, List.of(), true);
+        } catch (DataIntegrityViolationException ex) {
+            // Otra petición lo creó entre la búsqueda y el guardado: se usa el suyo.
+            Entrenamiento delOtro = entrenamientoRepository
+                    .findByUsuarioIdAndFecha(usuario.getId(), fechaEfectiva)
+                    .orElseThrow(() -> ex);
+            return new EntrenamientoObtenido(delOtro, seriesDe(delOtro), false);
+        }
     }
 
     /**
@@ -78,9 +105,10 @@ public class EntrenamientoService {
             return Optional.empty();
         }
         Entrenamiento ultimo = resultado.get(0);
-        List<SerieDelUltimoEntrenamiento> series = serieRepository.findByEntrenamientoId(ultimo.getId()).stream()
+        List<SerieDelUltimoEntrenamiento> series = seriesOrdenadas(ultimo.getId()).stream()
                 .filter(serie -> serie.getEjercicio().getGrupoMuscular().getId().equals(grupoMuscularId))
-                .map(serie -> new SerieDelUltimoEntrenamiento(serie.getEjercicio().getNombre(), serie.getPeso()))
+                .map(serie -> new SerieDelUltimoEntrenamiento(serie.getEjercicio().getNombre(),
+                        serie.getPeso(), serie.getOrden()))
                 .toList();
         return Optional.of(new UltimoEntrenamientoGrupoMuscular(ultimo.getFecha(), series));
     }
@@ -101,20 +129,40 @@ public class EntrenamientoService {
     }
 
     private EntrenamientoConSeries conSeries(Entrenamiento entrenamiento) {
-        List<SerieDeEntrenamiento> series = serieRepository.findByEntrenamientoId(entrenamiento.getId()).stream()
-                .map(serie -> new SerieDeEntrenamiento(serie.getId(), serie.getEjercicio().getId(),
-                        serie.getEjercicio().getNombre(), serie.getPeso()))
-                .toList();
-        return new EntrenamientoConSeries(entrenamiento.getId(), entrenamiento.getFecha(), series);
+        return new EntrenamientoConSeries(entrenamiento.getId(), entrenamiento.getFecha(), seriesDe(entrenamiento));
     }
 
-    public record SerieDelUltimoEntrenamiento(String ejercicio, BigDecimal peso) {
+    private List<SerieDeEntrenamiento> seriesDe(Entrenamiento entrenamiento) {
+        return seriesOrdenadas(entrenamiento.getId()).stream()
+                .map(serie -> new SerieDeEntrenamiento(serie.getId(), serie.getEjercicio().getId(),
+                        serie.getEjercicio().getNombre(), serie.getPeso(), serie.getOrden()))
+                .toList();
+    }
+
+    /**
+     * Regla 16: junta las series de cada ejercicio y las deja en su orden (1.ª, 2.ª,
+     * 3.ª...), aunque se hayan registrado alternadas con las de otro ejercicio.
+     */
+    private List<Serie> seriesOrdenadas(Long entrenamientoId) {
+        Map<Long, List<Serie>> porEjercicio = new LinkedHashMap<>();
+        serieRepository.findByEntrenamientoIdOrderByOrdenAscIdAsc(entrenamientoId).forEach(serie ->
+                porEjercicio.computeIfAbsent(serie.getEjercicio().getId(), id -> new ArrayList<>()).add(serie));
+        return porEjercicio.values().stream().flatMap(List::stream).toList();
+    }
+
+    /** creado dice si hubo que crearlo, para responder 201 en vez de 200. */
+    public record EntrenamientoObtenido(Entrenamiento entrenamiento, List<SerieDeEntrenamiento> series,
+                                        boolean creado) {
+    }
+
+    public record SerieDelUltimoEntrenamiento(String ejercicio, BigDecimal peso, int orden) {
     }
 
     public record UltimoEntrenamientoGrupoMuscular(LocalDate fecha, List<SerieDelUltimoEntrenamiento> series) {
     }
 
-    public record SerieDeEntrenamiento(Long serieId, Long ejercicioId, String ejercicioNombre, BigDecimal peso) {
+    public record SerieDeEntrenamiento(Long serieId, Long ejercicioId, String ejercicioNombre, BigDecimal peso,
+                                       int orden) {
     }
 
     public record EntrenamientoConSeries(Long entrenamientoId, LocalDate fecha, List<SerieDeEntrenamiento> series) {

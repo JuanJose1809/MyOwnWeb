@@ -5,11 +5,14 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 import java.util.Optional;
 
+/** Regla 7: toda consulta pide el usuario, para que ninguna devuelva ejercicios de otro. */
 public interface EjercicioRepository extends JpaRepository<Ejercicio, Long> {
 
-    Optional<Ejercicio> findByNombreNormalizado(String nombreNormalizado);
+    Optional<Ejercicio> findByIdAndUsuarioId(Long id, Long usuarioId);
 
-    List<Ejercicio> findByActivoTrue();
+    Optional<Ejercicio> findByUsuarioIdAndNombreNormalizado(Long usuarioId, String nombreNormalizado);
 
-    List<Ejercicio> findByActivoTrueAndGrupoMuscularId(Long grupoMuscularId);
+    List<Ejercicio> findByUsuarioIdAndActivoTrue(Long usuarioId);
+
+    List<Ejercicio> findByUsuarioIdAndActivoTrueAndGrupoMuscularId(Long usuarioId, Long grupoMuscularId);
 }

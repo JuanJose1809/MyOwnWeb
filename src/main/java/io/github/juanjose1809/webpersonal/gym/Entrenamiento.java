@@ -9,11 +9,17 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import java.time.LocalDate;
 
+/**
+ * Regla 15: la base también impide dos entrenamientos del mismo usuario en la
+ * misma fecha, para que no dependa solo de la comprobación del servicio.
+ */
 @Entity
-@Table(name = "entrenamientos")
+@Table(name = "entrenamientos", uniqueConstraints = @UniqueConstraint(
+        name = "uk_entrenamiento_usuario_fecha", columnNames = {"usuario_id", "fecha"}))
 public class Entrenamiento {
 
     @Id

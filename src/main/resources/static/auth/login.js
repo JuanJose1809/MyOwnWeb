@@ -19,7 +19,7 @@ async function iniciarSesion(nombreUsuario, contrasena, boton) {
     limpiarError();
     boton.disabled = true;
     try {
-        const respuesta = await fetch('/api/auth/login', {
+        const respuesta = await enviarConToken('/api/auth/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ nombreUsuario, contrasena }),
@@ -37,7 +37,7 @@ async function iniciarSesion(nombreUsuario, contrasena, boton) {
             mostrarError(mensaje);
             return;
         }
-        window.location.href = '/gym/index.html';
+        window.location.href = '/pendientes/calendario.html';
     } catch (error) {
         mostrarError('No se pudo conectar. Intenta de nuevo.');
     } finally {

@@ -11,6 +11,7 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -26,15 +27,18 @@ public class AuthController {
     private final SecurityContextRepository securityContextRepository;
     private final RegistroService registroService;
     private final UsuarioRepository usuarioRepository;
+    private final CsrfTokenRepository csrfTokenRepository;
 
     public AuthController(AuthenticationManager authenticationManager,
                            SecurityContextRepository securityContextRepository,
                            RegistroService registroService,
-                           UsuarioRepository usuarioRepository) {
+                           UsuarioRepository usuarioRepository,
+                           CsrfTokenRepository csrfTokenRepository) {
         this.authenticationManager = authenticationManager;
         this.securityContextRepository = securityContextRepository;
         this.registroService = registroService;
         this.usuarioRepository = usuarioRepository;
+        this.csrfTokenRepository = csrfTokenRepository;
     }
 
     @PostMapping("/registro")
@@ -56,6 +60,12 @@ public class AuthController {
                     .body(new ErrorResponse("Usuario o contraseña incorrectos."));
         }
 
+        // Identificador nuevo: si alguien conocía el de antes de entrar, ya no le sirve.
+        if (request.getSession(false) != null) {
+            request.changeSessionId();
+        }
+        renovarTokenCsrf(request, response);
+
         SecurityContext contexto = SecurityContextHolder.createEmptyContext();
         contexto.setAuthentication(autenticacion);
         SecurityContextHolder.setContext(contexto);
@@ -65,13 +75,19 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(HttpServletRequest request) {
+    public ResponseEntity<Void> logout(HttpServletRequest request, HttpServletResponse response) {
         jakarta.servlet.http.HttpSession sesion = request.getSession(false);
         if (sesion != null) {
             sesion.invalidate();
         }
         SecurityContextHolder.clearContext();
+        renovarTokenCsrf(request, response);
         return ResponseEntity.noContent().build();
+    }
+
+    /** Regla 19: el token de antes de entrar o de salir deja de servir. */
+    private void renovarTokenCsrf(HttpServletRequest request, HttpServletResponse response) {
+        csrfTokenRepository.saveToken(csrfTokenRepository.generateToken(request), request, response);
     }
 
     @GetMapping("/yo")

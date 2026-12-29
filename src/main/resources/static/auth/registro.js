@@ -13,7 +13,7 @@ function limpiarError() {
 }
 
 async function peticion(url, opciones) {
-    const respuesta = await fetch(url, opciones);
+    const respuesta = await enviarConToken(url, opciones);
     if (!respuesta.ok) {
         let mensaje = 'Ocurrió un error.';
         try {
@@ -58,7 +58,7 @@ el('form-registro').addEventListener('submit', async (evento) => {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ nombreUsuario, contrasena }),
         });
-        window.location.href = '/gym/index.html';
+        window.location.href = '/pendientes/calendario.html';
     } catch (error) {
         mostrarError(error.message);
     } finally {

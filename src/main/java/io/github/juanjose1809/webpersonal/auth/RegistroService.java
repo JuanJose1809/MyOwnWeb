@@ -1,5 +1,6 @@
 package io.github.juanjose1809.webpersonal.auth;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,16 +15,22 @@ public class RegistroService {
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
+    private final ApplicationEventPublisher avisos;
 
-    public RegistroService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder) {
+    public RegistroService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder,
+                           ApplicationEventPublisher avisos) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
+        this.avisos = avisos;
     }
 
     /**
      * Reglas 9-11 de docs/specs/login.md: nombre de usuario 3-20 caracteres
      * (letras, números, guion bajo), contraseña de al menos 8 caracteres, y
      * sin duplicados. Sin tope de cuentas (regla decidida 5).
+     *
+     * El aviso se atiende dentro de esta misma transacción: si falla preparar
+     * los datos iniciales, tampoco queda creada la cuenta.
      */
     @Transactional
     public Usuario registrar(String nombreUsuario, String contrasena) {
@@ -37,6 +44,8 @@ public class RegistroService {
         if (usuarioRepository.findByNombreUsuario(nombreUsuario).isPresent()) {
             throw new NombreUsuarioDuplicadoException("Ese nombre de usuario ya existe.");
         }
-        return usuarioRepository.save(new Usuario(nombreUsuario, passwordEncoder.encode(contrasena)));
+        Usuario usuario = usuarioRepository.save(new Usuario(nombreUsuario, passwordEncoder.encode(contrasena)));
+        avisos.publishEvent(new UsuarioRegistrado(usuario));
+        return usuario;
     }
 }

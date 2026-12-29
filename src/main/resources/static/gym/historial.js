@@ -13,7 +13,7 @@ function limpiarError() {
 }
 
 async function peticion(url, opciones) {
-    const respuesta = await fetch(url, opciones);
+    const respuesta = opciones ? await enviarConToken(url, opciones) : await fetch(url);
     if (!respuesta.ok) {
         let mensaje = 'Ocurrió un error.';
         try {

@@ -21,7 +21,7 @@ public class UsuarioDetailsService implements UserDetailsService {
                 .orElseThrow(() -> new UsernameNotFoundException("Usuario o contraseña incorrectos."));
         return User.withUsername(usuario.getNombreUsuario())
                 .password(usuario.getContrasenaHash())
-                .authorities("USER")
+                .authorities(usuario.isEsDemo() ? SoloLecturaDemoFilter.AUTORIDAD_DEMO : "USER")
                 .build();
     }
 }

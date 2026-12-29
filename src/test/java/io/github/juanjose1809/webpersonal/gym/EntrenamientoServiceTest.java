@@ -50,7 +50,7 @@ class EntrenamientoServiceTest {
     void creaEntrenamientoConFechaPasada() {
         Usuario usuario = usuarioRepository.save(new Usuario("Usuario de prueba", "hash-no-importa-en-tests"));
 
-        Entrenamiento entrenamiento = servicio(usuario).crear(HOY.minusDays(3));
+        Entrenamiento entrenamiento = servicio(usuario).obtenerOCrear(HOY.minusDays(3)).entrenamiento();
 
         assertThat(entrenamiento.getId()).isNotNull();
         assertThat(entrenamiento.getFecha()).isEqualTo(HOY.minusDays(3));
@@ -60,7 +60,7 @@ class EntrenamientoServiceTest {
     void usaHoySiNoSeEnviaFecha() {
         Usuario usuario = usuarioRepository.save(new Usuario("Usuario de prueba", "hash-no-importa-en-tests"));
 
-        Entrenamiento entrenamiento = servicio(usuario).crear(null);
+        Entrenamiento entrenamiento = servicio(usuario).obtenerOCrear(null).entrenamiento();
 
         assertThat(entrenamiento.getFecha()).isEqualTo(HOY);
     }
@@ -70,9 +70,60 @@ class EntrenamientoServiceTest {
         Usuario usuario = usuarioRepository.save(new Usuario("Usuario de prueba", "hash-no-importa-en-tests"));
         EntrenamientoService servicio = servicio(usuario);
 
-        assertThatThrownBy(() -> servicio.crear(HOY.plusDays(1)))
+        assertThatThrownBy(() -> servicio.obtenerOCrear(HOY.plusDays(1)))
                 .isInstanceOf(SolicitudInvalidaException.class)
                 .hasMessage("No se puede registrar un entrenamiento en el futuro.");
+    }
+
+    /** Cuántos entrenamientos tiene ese usuario, sin contar los de los demás. */
+    private long cuantosEntrenamientosTiene(Usuario usuario) {
+        return entrenamientoRepository.findAll().stream()
+                .filter(e -> e.getUsuario().getId().equals(usuario.getId()))
+                .count();
+    }
+
+    // Regla 15: un solo entrenamiento por usuario y fecha.
+
+    @Test
+    void mismoUsuarioYMismaFechaDevuelveElMismoEntrenamiento() {
+        Usuario usuario = usuarioRepository.save(new Usuario("Usuario de prueba", "hash-no-importa-en-tests"));
+        EntrenamientoService servicio = servicio(usuario);
+
+        var primero = servicio.obtenerOCrear(HOY);
+        var segundo = servicio.obtenerOCrear(HOY);
+
+        assertThat(segundo.entrenamiento().getId()).isEqualTo(primero.entrenamiento().getId());
+        assertThat(primero.creado()).isTrue();
+        assertThat(segundo.creado()).isFalse();
+        assertThat(cuantosEntrenamientosTiene(usuario)).isEqualTo(1);
+    }
+
+    @Test
+    void mismoUsuarioConFechasDistintasCreaDosEntrenamientos() {
+        Usuario usuario = usuarioRepository.save(new Usuario("Usuario de prueba", "hash-no-importa-en-tests"));
+        EntrenamientoService servicio = servicio(usuario);
+
+        var deHoy = servicio.obtenerOCrear(HOY);
+        var deAyer = servicio.obtenerOCrear(HOY.minusDays(1));
+
+        assertThat(deAyer.entrenamiento().getId()).isNotEqualTo(deHoy.entrenamiento().getId());
+        assertThat(deAyer.creado()).isTrue();
+        assertThat(cuantosEntrenamientosTiene(usuario)).isEqualTo(2);
+    }
+
+    @Test
+    void dosUsuariosEnLaMismaFechaTienenCadaUnoElSuyo() {
+        Usuario usuarioA = usuarioRepository.save(new Usuario("Usuario A", "hash-no-importa-en-tests"));
+        Usuario usuarioB = usuarioRepository.save(new Usuario("Usuario B", "hash-no-importa-en-tests"));
+
+        var deA = servicio(usuarioA).obtenerOCrear(HOY);
+        var deB = servicio(usuarioB).obtenerOCrear(HOY);
+
+        assertThat(deB.entrenamiento().getId()).isNotEqualTo(deA.entrenamiento().getId());
+        assertThat(deA.entrenamiento().getUsuario().getId()).isEqualTo(usuarioA.getId());
+        assertThat(deB.entrenamiento().getUsuario().getId()).isEqualTo(usuarioB.getId());
+        assertThat(cuantosEntrenamientosTiene(usuarioA)).isEqualTo(1);
+        assertThat(cuantosEntrenamientosTiene(usuarioB)).isEqualTo(1);
     }
 
     @Test
@@ -88,15 +139,15 @@ class EntrenamientoServiceTest {
         Usuario usuario = usuarioRepository.save(new Usuario("Usuario de prueba", "hash-no-importa-en-tests"));
         GrupoMuscular pierna = grupoMuscularRepository.save(new GrupoMuscular("Pierna-test-" + System.nanoTime()));
         GrupoMuscular pecho = grupoMuscularRepository.save(new GrupoMuscular("Pecho-test-" + System.nanoTime()));
-        Ejercicio sentadilla = ejercicioRepository.save(new Ejercicio("Sentadilla", "sentadilla-" + System.nanoTime(), pierna));
-        Ejercicio pressBanca = ejercicioRepository.save(new Ejercicio("Press banca", "press-banca-" + System.nanoTime(), pecho));
+        Ejercicio sentadilla = ejercicioRepository.save(new Ejercicio(usuario, "Sentadilla", "sentadilla-" + System.nanoTime(), pierna));
+        Ejercicio pressBanca = ejercicioRepository.save(new Ejercicio(usuario, "Press banca", "press-banca-" + System.nanoTime(), pecho));
 
         Entrenamiento entrenamientoViejo = entrenamientoRepository.save(new Entrenamiento(usuario, HOY.minusDays(7)));
-        serieRepository.save(new Serie(entrenamientoViejo, sentadilla, new BigDecimal("80")));
+        serieRepository.save(new Serie(entrenamientoViejo, sentadilla, new BigDecimal("80"), 1));
 
         Entrenamiento entrenamientoReciente = entrenamientoRepository.save(new Entrenamiento(usuario, HOY.minusDays(1)));
-        serieRepository.save(new Serie(entrenamientoReciente, sentadilla, new BigDecimal("90")));
-        serieRepository.save(new Serie(entrenamientoReciente, pressBanca, new BigDecimal("45")));
+        serieRepository.save(new Serie(entrenamientoReciente, sentadilla, new BigDecimal("90"), 1));
+        serieRepository.save(new Serie(entrenamientoReciente, pressBanca, new BigDecimal("45"), 1));
 
         var ultimo = servicio(usuario).obtenerUltimoPorGrupoMuscular(pierna.getId()).orElseThrow();
 
@@ -134,9 +185,9 @@ class EntrenamientoServiceTest {
         Usuario usuarioB = usuarioRepository.save(new Usuario("Usuario B", "hash-no-importa-en-tests"));
         GrupoMuscular pierna = grupoMuscularRepository.save(new GrupoMuscular("Pierna-test-" + System.nanoTime()));
         Ejercicio sentadilla = ejercicioRepository.save(
-                new Ejercicio("Sentadilla", "sentadilla-" + System.nanoTime(), pierna));
+                new Ejercicio(usuarioB, "Sentadilla", "sentadilla-" + System.nanoTime(), pierna));
         Entrenamiento entrenamientoDeB = entrenamientoRepository.save(new Entrenamiento(usuarioB, HOY));
-        serieRepository.save(new Serie(entrenamientoDeB, sentadilla, new BigDecimal("100")));
+        serieRepository.save(new Serie(entrenamientoDeB, sentadilla, new BigDecimal("100"), 1));
 
         assertThat(servicio(usuarioA).obtenerUltimoPorGrupoMuscular(pierna.getId())).isEmpty();
     }

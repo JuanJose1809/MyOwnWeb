@@ -11,7 +11,15 @@ const pendientes = Pendientes.cargarConFecha();
 let mesVisible = new Date();
 let diaAbierto = null;
 
+function restaurar() {
+    pendientes.splice(0, pendientes.length, ...Pendientes.cargarConFecha());
+    renderizarTodo();
+}
+
 function guardar() {
+    if (Almacen.rechazarEnDemo(restaurar)) {
+        return;
+    }
     Pendientes.guardarConFecha(pendientes);
 }
 

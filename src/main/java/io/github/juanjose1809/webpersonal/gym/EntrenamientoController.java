@@ -2,6 +2,7 @@ package io.github.juanjose1809.webpersonal.gym;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,12 +27,20 @@ public class EntrenamientoController {
         this.serieService = serieService;
     }
 
+    /**
+     * Regla 15: solo hay un entrenamiento por usuario y fecha. Responde 201 si
+     * tuvo que crearlo y 200 si ya existía.
+     */
     @PostMapping("/entrenamientos")
-    @ResponseStatus(HttpStatus.CREATED)
-    public EntrenamientoResponse crearEntrenamiento(@RequestBody(required = false) CrearEntrenamientoRequest solicitud) {
+    public ResponseEntity<EntrenamientoResponse> obtenerOCrearEntrenamiento(
+            @RequestBody(required = false) CrearEntrenamientoRequest solicitud) {
         LocalDate fecha = solicitud != null ? solicitud.fecha() : null;
-        Entrenamiento entrenamiento = entrenamientoService.crear(fecha);
-        return EntrenamientoResponse.de(entrenamiento, List.of());
+        EntrenamientoService.EntrenamientoObtenido resultado = entrenamientoService.obtenerOCrear(fecha);
+        EntrenamientoResponse cuerpo = EntrenamientoResponse.de(resultado.entrenamiento(),
+                resultado.series().stream().map(SerieResponse::de).toList());
+        return ResponseEntity
+                .status(resultado.creado() ? HttpStatus.CREATED : HttpStatus.OK)
+                .body(cuerpo);
     }
 
     @PostMapping("/entrenamientos/{id}/series")
