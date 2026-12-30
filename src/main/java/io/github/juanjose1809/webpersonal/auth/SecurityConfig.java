@@ -36,7 +36,7 @@ import java.nio.charset.StandardCharsets;
 @EnableWebSecurity
 public class SecurityConfig {
 
-    private static final String WEBHOOK_WHATSAPP = "/api/whatsapp/webhook";
+    private static final String[] WEBHOOKS_DEL_BOT = {"/api/whatsapp/webhook", "/api/telegram/webhook"};
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -65,8 +65,8 @@ public class SecurityConfig {
                                            CsrfTokenRepository csrfTokenRepository) throws Exception {
         http
                 .csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokenRepository)
-                        // Lo llama Meta, no un navegador: su firma reemplaza al token.
-                        .ignoringRequestMatchers(WEBHOOK_WHATSAPP))
+                        // Los llaman Meta y Telegram, no un navegador: su firma o secreto reemplaza al token.
+                        .ignoringRequestMatchers(WEBHOOKS_DEL_BOT))
                 .securityContext(sc -> sc.securityContextRepository(securityContextRepository))
                 .addFilterBefore(new SoloLecturaDemoFilter(), AuthorizationFilter.class)
                 .authorizeHttpRequests(auth -> auth
@@ -76,7 +76,7 @@ public class SecurityConfig {
                         .requestMatchers("/", "/portafolio", "/portafolio/**").permitAll()
                         .requestMatchers("/privacidad", "/privacidad/**").permitAll()
                         .requestMatchers("/auth/**", "/api/auth/**").permitAll()
-                        .requestMatchers(WEBHOOK_WHATSAPP).permitAll()
+                        .requestMatchers(WEBHOOKS_DEL_BOT).permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((request, response, authException) -> {
