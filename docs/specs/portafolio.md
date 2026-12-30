@@ -61,7 +61,7 @@ Ver demo · Hoja de vida (cuando exista el PDF) · GitHub · LinkedIn · velezjo
 1. **Web personal (esta página)**
    - Problema: reunir en un solo lugar el registro de gym, hábitos, pendientes y finanzas.
    - Qué hice: defino los requisitos y las reglas, y reviso.
-   - Estado: gym guarda en PostgreSQL; los otros tres módulos todavía guardan en el navegador. El bot de WhatsApp está planeado.
+   - Estado: los cuatro módulos guardan en PostgreSQL. El bot de Telegram está en desarrollo.
    - Tecnologías: Spring Boot, PostgreSQL, Docker.
    - Uso de IA: desarrollada con Claude Code.
    - Código: https://github.com/JuanJose1809/MyOwnWeb
