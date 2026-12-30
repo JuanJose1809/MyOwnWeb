@@ -1,4 +1,4 @@
-/* Las filas, los botones y los círculos son los de pendientes.css y habitos.css. */
+/* Las filas, los botones y los círculos son los de pendientes.css y habitos.css; el resumen, el de finanzas.css. */
 .inicio-fecha {
     color: var(--muted);
     font-size: 1rem;
@@ -8,7 +8,7 @@
 .panel-inicio {
     display: grid;
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-    grid-template-rows: auto auto 1fr;
+    grid-template-rows: auto auto auto 1fr;
     gap: 1rem;
     align-items: start;
 }
@@ -21,8 +21,12 @@
     margin: 0;
 }
 
+.inicio-resumen {
+    grid-column: 1 / -1;
+}
+
 .inicio-pendientes {
-    grid-row: 1 / span 3;
+    grid-row: 2 / span 3;
 }
 
 @container (max-width: 760px) {

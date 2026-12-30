@@ -192,6 +192,7 @@ function renderizarCortoPlazo() {
 
 function renderizar() {
     el('fecha-hoy').textContent = fechaLarga(inicio.hoy);
+    Finanzas.renderizarResumen(el('resumen-tipo'), inicio.fondos);
     renderizarPendientes();
     renderizarHabitos();
     renderizarPagos();

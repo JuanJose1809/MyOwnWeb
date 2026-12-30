@@ -1,5 +1,7 @@
 package io.github.juanjose1809.webpersonal.inicio;
 
+import io.github.juanjose1809.webpersonal.finanzas.FinanzasService;
+import io.github.juanjose1809.webpersonal.finanzas.Fondo;
 import io.github.juanjose1809.webpersonal.habitos.EstadoMarca;
 import io.github.juanjose1809.webpersonal.habitos.Habito;
 import io.github.juanjose1809.webpersonal.habitos.HabitoService;
@@ -31,19 +33,21 @@ public class InicioService {
     private final HabitoService habitoService;
     private final CalendarioService calendarioService;
     private final PendienteService pendienteService;
+    private final FinanzasService finanzasService;
     private final Clock reloj;
 
     public InicioService(HabitoService habitoService, CalendarioService calendarioService,
-                         PendienteService pendienteService, Clock reloj) {
+                         PendienteService pendienteService, FinanzasService finanzasService, Clock reloj) {
         this.habitoService = habitoService;
         this.calendarioService = calendarioService;
         this.pendienteService = pendienteService;
+        this.finanzasService = finanzasService;
         this.reloj = reloj;
     }
 
     public record Inicio(LocalDate hoy, HabitosDeHoy habitos, List<PendienteConFecha> atrasados,
                          List<PendienteConFecha> cercanos, List<Pendiente> pagos, BigDecimal totalPagos,
-                         List<Pendiente> cortoPlazo) {
+                         List<Pendiente> cortoPlazo, List<Fondo> fondos) {
     }
 
     /** Si guardada es false, el mes no tiene hoja todavía y los hábitos van sin id. */
@@ -62,7 +66,7 @@ public class InicioService {
                 sinTachar.stream().filter(pendiente -> pendiente.getFecha().isBefore(hoy)).toList(),
                 sinTachar.stream().filter(pendiente -> !pendiente.getFecha().isBefore(hoy)).toList(),
                 pagos, pagos.stream().map(Pendiente::getPrecio).reduce(BigDecimal.ZERO, BigDecimal::add),
-                sinTacharDe(sinFecha, ListaPendientes.CP));
+                sinTacharDe(sinFecha, ListaPendientes.CP), finanzasService.situacion().fondos());
     }
 
     private static List<Pendiente> sinTacharDe(List<Pendiente> pendientes, ListaPendientes lista) {

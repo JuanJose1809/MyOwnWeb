@@ -1,5 +1,6 @@
 package io.github.juanjose1809.webpersonal.inicio;
 
+import io.github.juanjose1809.webpersonal.finanzas.TipoFondo;
 import io.github.juanjose1809.webpersonal.pendientes.PendienteConFecha;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -40,9 +41,12 @@ public class InicioController {
     public record CortoPlazoResponse(Long id, String texto) {
     }
 
+    public record FondoResponse(TipoFondo tipo, String nombre, BigDecimal saldo) {
+    }
+
     public record InicioResponse(LocalDate hoy, HabitosResponse habitos, List<PendienteResponse> atrasados,
                                  List<PendienteResponse> cercanos, PagosResponse pagos,
-                                 List<CortoPlazoResponse> cortoPlazo) {
+                                 List<CortoPlazoResponse> cortoPlazo, List<FondoResponse> fondos) {
     }
 
     private final InicioService inicioService;
@@ -64,6 +68,8 @@ public class InicioController {
                 new PagosResponse(inicio.totalPagos(), inicio.pagos().stream()
                         .map(pago -> new PagoResponse(pago.getId(), pago.getTexto(), pago.getPrecio())).toList()),
                 inicio.cortoPlazo().stream()
-                        .map(pendiente -> new CortoPlazoResponse(pendiente.getId(), pendiente.getTexto())).toList());
+                        .map(pendiente -> new CortoPlazoResponse(pendiente.getId(), pendiente.getTexto())).toList(),
+                inicio.fondos().stream()
+                        .map(fondo -> new FondoResponse(fondo.getTipo(), fondo.getNombre(), fondo.getSaldo())).toList());
     }
 }
