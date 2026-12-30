@@ -43,6 +43,9 @@ class ApartadosWhatsappTest extends ConversacionDePrueba {
         }
         assertThat(decir("cero")).startsWith("Escribe un número de 1 en adelante.");
         assertThat(decir("3")).startsWith("Guardado en Interés: Cursos, 3.");
+        decir("3");
+        decir("3");
+        assertThat(decir("Huerta")).startsWith("Guardado en Proyectos: Huerta.");
         for (String texto : List.of("3", "6", "Teclado")) {
             decir(texto);
         }
@@ -51,7 +54,8 @@ class ApartadosWhatsappTest extends ConversacionDePrueba {
 
         assertThat(filas("select concat_ws('|', t.lista, t.texto, t.numero, t.precio) from pendientes t "
                 + "where t.lista <> 'ESTUDIO'"))
-                .containsExactly("CP|Llamar al banco", "INTERES|Cursos|3", "COMPRAS|Teclado|80000.00");
+                .containsExactly("CP|Llamar al banco", "INTERES|Cursos|3", "PROYECTOS|Huerta",
+                        "COMPRAS|Teclado|80000.00");
     }
 
     @Test

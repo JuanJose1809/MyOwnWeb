@@ -39,6 +39,9 @@ public class Pendiente {
 
     private Integer numero;
 
+    /** De 0 a 100, solo en Estudio. */
+    private Integer avance;
+
     @Column(precision = 14, scale = 2)
     private BigDecimal precio;
 
@@ -53,6 +56,7 @@ public class Pendiente {
         this.lista = lista;
         this.texto = texto;
         this.numero = numero;
+        this.avance = lista.llevaAvance() ? 0 : null;
         this.precio = precio;
     }
 
@@ -84,6 +88,10 @@ public class Pendiente {
         this.numero = numero;
     }
 
+    public void setAvance(int avance) {
+        this.avance = avance;
+    }
+
     public Long getId() {
         return id;
     }
@@ -98,6 +106,11 @@ public class Pendiente {
 
     public Integer getNumero() {
         return numero;
+    }
+
+    /** Vacío fuera de Estudio. */
+    public Integer getAvance() {
+        return avance == null && lista.llevaAvance() ? Integer.valueOf(0) : avance;
     }
 
     public BigDecimal getPrecio() {

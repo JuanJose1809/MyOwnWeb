@@ -197,7 +197,8 @@ class PendientesBot implements ApartadoBot {
     private Resultado guardarEnLista(Estado estado, Integer numero, BigDecimal precio) {
         ListaPendientes lista = lista(estado);
         Pendiente guardado = pendienteService.agregar(lista, estado.datos().get("texto"), numero, precio);
-        String detalle = numero != null ? ", " + numero : precio != null ? ", " + Textos.dinero(precio) : "";
+        String detalle = guardado.getNumero() != null ? ", " + guardado.getNumero()
+                : precio != null ? ", " + Textos.dinero(precio) : "";
         return new Resultado("Guardado en " + nombresDeListas().get(lista.ordinal()) + ": " + guardado.getTexto()
                 + detalle + ".", inicio(), "agregado " + lista + " " + guardado.getId());
     }

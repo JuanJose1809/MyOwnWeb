@@ -76,6 +76,9 @@ class MigracionesTest {
         assertThat(base.queryForList("select texto from pendientes p join usuarios u on u.id = p.usuario_id "
                 + "where u.nombre_usuario = 'ana_inventada' order by p.id", String.class))
                 .containsExactly("Semestre 5", "Hábitos Atómicos", "Claude Code");
+        // Regla 28: los estudios que ya existían empiezan en 0 %.
+        assertThat(base.queryForList("select avance from pendientes p join usuarios u on u.id = p.usuario_id "
+                + "where u.nombre_usuario = 'ana_inventada'", Integer.class)).containsExactly(0, 0, 0);
 
         // Desde la segunda vez abre sin pedir la adopción.
         abrirYCerrarAplicacion();

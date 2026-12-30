@@ -17,6 +17,7 @@ import java.util.List;
 public class PendienteService {
 
     private static final String TITULO_ESTUDIO = "Estudio";
+    private static final int PASO_AVANCE = 10;
 
     private final PendienteRepository pendienteRepository;
     private final AjustesPendientesRepository ajustesRepository;
@@ -53,7 +54,7 @@ public class PendienteService {
     }
 
     /**
-     * numero solo se usa en Interés y Proyectos (si falta, empieza en 1) y precio
+     * numero solo se usa en Interés (si falta, empieza en 1) y precio
      * solo en Compras y Deudas, donde es obligatorio.
      */
     @Transactional
@@ -87,18 +88,27 @@ public class PendienteService {
         return pendiente;
     }
 
+    /** En Interés suma uno al número; en Estudio, 10 al porcentaje (regla 28). */
     @Transactional
-    public Pendiente sumarUno(Long id) {
+    public Pendiente sumar(Long id) {
         Pendiente pendiente = bloquearConNumero(id);
+        if (pendiente.getLista().llevaAvance()) {
+            pendiente.setAvance(Math.min(100, pendiente.getAvance() + PASO_AVANCE));
+            return pendiente;
+        }
         pendiente.setNumero(pendiente.getNumero() + 1);
         pendiente.quitarBorrado();
         return pendiente;
     }
 
-    /** Regla 10: al llegar a 0 queda borrado solo. Nunca baja de 0. */
+    /** Regla 10: en Interés, al llegar a 0 queda borrado solo. Nunca baja de 0. */
     @Transactional
-    public Pendiente restarUno(Long id) {
+    public Pendiente restar(Long id) {
         Pendiente pendiente = bloquearConNumero(id);
+        if (pendiente.getLista().llevaAvance()) {
+            pendiente.setAvance(Math.max(0, pendiente.getAvance() - PASO_AVANCE));
+            return pendiente;
+        }
         pendiente.setNumero(Math.max(0, pendiente.getNumero() - 1));
         if (pendiente.getNumero() == 0) {
             pendiente.borrar(YearMonth.now(reloj));
@@ -126,7 +136,8 @@ public class PendienteService {
 
     private Pendiente bloquearConNumero(Long id) {
         Pendiente pendiente = bloquear(id);
-        if (!pendiente.getLista().llevaNumero()) {
+        ListaPendientes lista = pendiente.getLista();
+        if (!lista.llevaNumero() && !lista.llevaAvance()) {
             throw new SolicitudInvalidaException("Ese pendiente no lleva número.");
         }
         return pendiente;
