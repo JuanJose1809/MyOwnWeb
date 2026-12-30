@@ -1,5 +1,6 @@
 package io.github.juanjose1809.webpersonal.finanzas;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -8,9 +9,15 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "deudas_personas")
@@ -30,9 +37,10 @@ public class PersonaDeuda {
     @Column(nullable = false)
     private boolean pagado;
 
-    /** Regla 19: lo sumado menos lo restado a su parte del reparto. */
-    @Column(nullable = false, precision = 14, scale = 2)
-    private BigDecimal ajuste = BigDecimal.ZERO;
+    @OneToMany(mappedBy = "persona", fetch = FetchType.EAGER, cascade = CascadeType.ALL, orphanRemoval = true)
+    @Fetch(FetchMode.SUBSELECT)
+    @OrderBy("fecha desc, id desc")
+    private List<AjusteDeuda> ajustes = new ArrayList<>();
 
     protected PersonaDeuda() {
     }
@@ -46,17 +54,22 @@ public class PersonaDeuda {
         this.pagado = pagado;
     }
 
-    void setAjuste(BigDecimal ajuste) {
-        this.ajuste = ajuste;
+    void setNombre(String nombre) {
+        this.nombre = nombre;
     }
 
-    public BigDecimal getAjuste() {
-        return ajuste;
+    public List<AjusteDeuda> getAjustes() {
+        return ajustes;
+    }
+
+    /** Lo sumado menos lo restado a su parte del reparto. */
+    BigDecimal getAjuste() {
+        return ajustes.stream().map(AjusteDeuda::getEfecto).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     /** Su parte del reparto con lo que se le haya sumado o restado. */
     public BigDecimal getDebe() {
-        return deuda.getPorPersona().add(ajuste);
+        return deuda.getPorPersona().add(getAjuste());
     }
 
     public Long getId() {

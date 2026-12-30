@@ -40,6 +40,7 @@ class DemoFinanzas implements DatosDemo {
         fondoRepository.saveAll(List.of(cuenta, ahorro, tarjeta, inversion));
 
         Deuda deuda = new Deuda(demo, hoy.minusDays(4), pesos(120000), true, List.of("Camila", "Andrés", "Lucía"));
+        deuda.setFechaPago(hoy.plusDays(11));
         deuda.getPersonas().getFirst().setPagado(true);
         deudaRepository.save(deuda);
     }

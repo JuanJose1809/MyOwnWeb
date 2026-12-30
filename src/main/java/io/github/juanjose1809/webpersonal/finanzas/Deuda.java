@@ -44,6 +44,10 @@ public class Deuda {
     @Column(name = "me_incluyo", nullable = false)
     private boolean meIncluyo;
 
+    /** Regla 21: cuándo se espera que paguen. Puede faltar. */
+    @Column(name = "fecha_pago")
+    private LocalDate fechaPago;
+
     @OneToMany(mappedBy = "deuda", fetch = FetchType.EAGER, cascade = CascadeType.ALL, orphanRemoval = true)
     @Fetch(FetchMode.SUBSELECT)
     @OrderBy("id")
@@ -58,6 +62,20 @@ public class Deuda {
         this.montoTotal = montoTotal;
         this.meIncluyo = meIncluyo;
         nombres.forEach(nombre -> personas.add(new PersonaDeuda(this, nombre)));
+    }
+
+    void cambiar(LocalDate fecha, BigDecimal montoTotal, boolean meIncluyo) {
+        this.fecha = fecha;
+        this.montoTotal = montoTotal;
+        this.meIncluyo = meIncluyo;
+    }
+
+    public void setFechaPago(LocalDate fechaPago) {
+        this.fechaPago = fechaPago;
+    }
+
+    public LocalDate getFechaPago() {
+        return fechaPago;
     }
 
     /** Regla 15: si el usuario se incluye, la cuenta también se divide con él. */

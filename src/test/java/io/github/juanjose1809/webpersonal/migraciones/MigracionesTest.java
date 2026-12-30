@@ -1,6 +1,7 @@
 package io.github.juanjose1809.webpersonal.migraciones;
 
 import io.github.juanjose1809.webpersonal.WebPersonalApplication;
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -83,6 +84,27 @@ class MigracionesTest {
         // Desde la segunda vez abre sin pedir la adopción.
         abrirYCerrarAplicacion();
         assertThat(datosDeAna()).isEqualTo(datosAntes);
+    }
+
+    /** V17: lo ya sumado o restado se conserva, y quien no tenía ajuste no recibe movimientos. */
+    @Test
+    void losAjustesDeDeudasPasanAMovimientosPorElMismoTotal() {
+        Flyway.configure().dataSource(base.getDataSource()).target("16").load().migrate();
+        base.execute("""
+                insert into usuarios (id, nombre_usuario, contrasena_hash, es_demo)
+                values (900, 'deudas_inventadas', 'x', false);
+                insert into deudas (id, usuario_id, fecha, monto_total, me_incluyo)
+                values (900, 900, '2026-12-30', 300000, false);
+                insert into deudas_personas (id, deuda_id, nombre, pagado, ajuste)
+                values (901, 900, 'A', false, 5000.50), (902, 900, 'B', true, -100000), (903, 900, 'C', false, 0);""");
+
+        abrirYCerrarAplicacion();
+
+        assertThat(base.queryForList("select concat_ws('|', persona_id, concepto, monto, operacion) "
+                + "from deudas_ajustes where persona_id >= 900 order by persona_id", String.class))
+                .containsExactly("901|Ajuste anterior|5000.50|SUMAR", "902|Ajuste anterior|100000.00|RESTAR");
+        assertThat(base.queryForList("select pagado from deudas_personas where deuda_id = 900 order by id",
+                Boolean.class)).containsExactly(false, true, false);
     }
 
     @Test

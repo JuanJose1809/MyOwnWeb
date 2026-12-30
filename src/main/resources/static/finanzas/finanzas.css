@@ -220,6 +220,31 @@ body {
     color: var(--accent);
 }
 
+.ajustes {
+    list-style: none;
+    margin: 0 0 0.35rem 1.6rem;
+    padding: 0 0 0 0.75rem;
+    border-left: 2px solid var(--border);
+}
+
+.ajuste {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.15rem 0;
+    font-size: 0.85rem;
+}
+
+.nombres-deuda {
+    display: grid;
+    gap: 0.4rem;
+}
+
+.fila-agregar-persona[hidden],
+.campo[hidden] {
+    display: none;
+}
+
 .ajuste-debe {
     flex-basis: 100%;
     margin: 0 0 0.75rem;

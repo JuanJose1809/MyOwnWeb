@@ -14,5 +14,8 @@ public interface DeudaRepository extends JpaRepository<Deuda, Long> {
     /** La deuda del usuario en la que está esa persona. */
     Optional<Deuda> findByPersonasIdAndUsuarioId(Long personaId, Long usuarioId);
 
+    /** La deuda del usuario en la que está ese aumento o abono. */
+    Optional<Deuda> findByPersonasAjustesIdAndUsuarioId(Long ajusteId, Long usuarioId);
+
     void deleteByUsuarioId(Long usuarioId);
 }

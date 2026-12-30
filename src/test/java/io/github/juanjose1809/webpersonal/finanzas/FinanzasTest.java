@@ -109,7 +109,7 @@ class FinanzasTest extends PruebaConCuentas {
         JsonNode deuda = crearDeuda(30000, false, "\"Camila\"");
         String ajustes = persona(deuda, 0) + "/ajustes";
 
-        rechaza(ANA, POST, ajustes, ajuste("RESTAR", "30001"), 400, "No puedes restar más de lo que debe.");
+        rechazaSinCambiar(POST, ajustes, ajuste("RESTAR", "30001"), 400, "No puedes restar más de lo que debe.");
         assertThat(situacion().get("deudas").get(0).get("porCobrar").asDouble()).isEqualTo(30000);
 
         JsonNode saldada = ajustar(deuda, 0, "RESTAR", "30000");
@@ -135,6 +135,79 @@ class FinanzasTest extends PruebaConCuentas {
             assertThat(debe(saldada, 0)).isZero();
         }
         assertThat(arriba.get("porCobrar").asDouble()).isEqualTo(133333.33);
+    }
+
+    @Test
+    void losAumentosYAbonosSeGuardanSeEditanYSeEliminan() throws Exception {
+        JsonNode deuda = crearDeuda(30000, false, "\"Camila\"");
+        bien(ANA, POST, persona(deuda, 0) + "/ajustes", "{\"operacion\":\"SUMAR\",\"monto\":20000,"
+                + "\"fecha\":\"2026-12-28\",\"concepto\":\" Mercado \",\"fechaPago\":\"2027-01-15\"}");
+        bien(ANA, POST, persona(deuda, 0) + "/ajustes", "{\"operacion\":\"RESTAR\",\"monto\":10000,"
+                + "\"fecha\":\"2026-12-29\",\"concepto\":\"\",\"fechaPago\":\"2027-01-15\"}");
+
+        JsonNode vista = situacion().get("deudas").get(0);
+        assertThat(vista.get("fechaPago").asString()).isEqualTo("2027-01-15");
+        JsonNode ajustes = vista.get("personas").get(0).get("ajustes");
+        assertThat(ajustes.size()).isEqualTo(2);
+        assertThat(ajustes.get(0).get("concepto").asString()).isEqualTo("Abono");
+        assertThat(ajustes.get(1).get("concepto").asString()).isEqualTo("Mercado");
+        assertThat(ajustes.get(1).get("fecha").asString()).isEqualTo("2026-12-28");
+        assertThat(debe(vista, 0)).isEqualTo(40000);
+
+        String abono = RUTA + "/ajustes/" + ajustes.get(0).get("id").asLong();
+        String aumento = RUTA + "/ajustes/" + ajustes.get(1).get("id").asLong();
+        bien(ANA, PUT, abono, "{\"monto\":15000,\"fecha\":\"2026-12-20\",\"concepto\":\"Nequi\"}");
+        vista = situacion().get("deudas").get(0);
+        assertThat(debe(vista, 0)).isEqualTo(35000);
+        assertThat(vista.get("fechaPago").asString()).isEqualTo("2027-01-15"); // editar un movimiento no la toca
+        assertThat(vista.get("personas").get(0).get("ajustes").get(1).get("concepto").asString()).isEqualTo("Nequi");
+
+        rechazaSinCambiar(PUT, abono, ajuste("RESTAR", "50001"), 400, "No puedes restar más de lo que debe.");
+        bien(ANA, PUT, abono, ajuste("RESTAR", "45000"));
+        rechazaSinCambiar(DELETE, aumento, "", 400, "Con ese cambio, Camila quedaría debiendo menos de cero.");
+        bien(ANA, DELETE, abono, "");
+        assertThat(debe(situacion().get("deudas").get(0), 0)).isEqualTo(50000);
+    }
+
+    @Test
+    void corregirElAbonoQueSaldoLaDeudaLaVuelveACobrar() throws Exception {
+        JsonNode deuda = crearDeuda(30000, false, "\"Camila\"");
+        JsonNode saldada = ajustar(deuda, 0, "RESTAR", "30000");
+        String abono = RUTA + "/ajustes/" + saldada.get("personas").get(0).get("ajustes").get(0).get("id").asLong();
+
+        assertThat(bien(ANA, PUT, abono, ajuste("RESTAR", "20000")).get("porCobrar").asDouble()).isEqualTo(10000);
+        assertThat(bien(ANA, PUT, abono, ajuste("RESTAR", "30000")).get("porCobrar").asDouble()).isZero();
+        assertThat(bien(ANA, DELETE, abono, "").get("porCobrar").asDouble()).isEqualTo(30000);
+
+        // La marca puesta a mano no se quita al corregir un movimiento.
+        JsonNode aumentada = ajustar(deuda, 0, "SUMAR", "5000");
+        bien(ANA, PUT, persona(deuda, 0) + "/pagado", "");
+        String aumento = RUTA + "/ajustes/" + aumentada.get("personas").get(0).get("ajustes").get(0).get("id").asLong();
+        assertThat(bien(ANA, PUT, aumento, ajuste("SUMAR", "9000")).get("porCobrar").asDouble()).isZero();
+    }
+
+    @Test
+    void editarUnaDeudaRecalculaYConservaLosMovimientos() throws Exception {
+        JsonNode deuda = crearDeuda(60000, false, "\"Camila\",\"Andrés\"");
+        ajustar(deuda, 0, "RESTAR", "20000");
+        String ruta = RUTA + "/deudas/" + deuda.get("id").asLong();
+        String nombres = "{\"id\":" + deuda.get("personas").get(1).get("id").asLong() + ",\"nombre\":\"Andrea\"}";
+
+        bien(ANA, PUT, ruta, editarDeuda(90000, true, "\"2027-02-01\"", nombres));
+        JsonNode vista = situacion().get("deudas").get(0);
+        assertThat(vista.get("fecha").asString()).isEqualTo("2026-12-15");
+        assertThat(vista.get("fechaPago").asString()).isEqualTo("2027-02-01");
+        assertThat(vista.get("personas").get(0).get("nombre").asString()).isEqualTo("Camila");
+        assertThat(vista.get("personas").get(1).get("nombre").asString()).isEqualTo("Andrea");
+        assertThat(debe(vista, 0)).isEqualTo(10000);
+        assertThat(debe(vista, 1)).isEqualTo(30000);
+        assertThat(vista.get("porCobrar").asDouble()).isEqualTo(40000);
+
+        rechazaSinCambiar(PUT, ruta, editarDeuda(30000, false, "null", ""), 400,
+                "Con ese cambio, Camila quedaría debiendo menos de cero.");
+        rechazaSinCambiar(PUT, ruta, editarDeuda(0, false, "null", ""), 400, "La cantidad debe ser mayor que cero.");
+        bien(ANA, PUT, ruta, editarDeuda(90000, true, "null", ""));
+        assertThat(situacion().get("deudas").get(0).get("fechaPago").isNull()).isTrue();
     }
 
     @Test
@@ -185,8 +258,9 @@ class FinanzasTest extends PruebaConCuentas {
                 "La cantidad debe ser mayor que cero.");
 
         String ajustes = persona(crearDeuda(100, false, "\"A\""), 0) + "/ajustes";
-        rechaza(ANA, POST, ajustes, "{\"monto\":1}", 400, "Elige si sumas o restas.");
-        rechaza(ANA, POST, ajustes, "{\"operacion\":\"SUMAR\"}", 400, "El monto no puede quedar en blanco.");
+        rechaza(ANA, POST, ajustes, "{\"monto\":1,\"fecha\":\"2026-12-30\"}", 400, "Elige si sumas o restas.");
+        rechaza(ANA, POST, ajustes, "{\"operacion\":\"SUMAR\",\"monto\":1}", 400, "Escribe una fecha válida.");
+        rechaza(ANA, POST, ajustes, "{\"operacion\":\"SUMAR\",\"fecha\":\"2026-12-30\"}", 400, "El monto no puede quedar en blanco.");
         rechaza(ANA, POST, ajustes, ajuste("SUMAR", "0"), 400, "El monto debe ser mayor que cero.");
         rechaza(ANA, POST, ajustes, ajuste("RESTAR", "-5"), 400, "El monto debe ser mayor que cero.");
     }
@@ -211,6 +285,13 @@ class FinanzasTest extends PruebaConCuentas {
         rechaza(BETO, DELETE, persona, "", 404, "Persona no encontrada.");
 
         rechaza(BETO, POST, persona(deuda, 0) + "/ajustes", ajuste("RESTAR", "10"), 404, "Persona no encontrada.");
+        String abono = RUTA + "/ajustes/" + ajustar(deuda, 0, "SUMAR", "5").get("personas").get(0).get("ajustes")
+                .get(0).get("id").asLong();
+        rechaza(BETO, PUT, abono, ajuste("SUMAR", "10"), 404, "Movimiento no encontrado.");
+        rechaza(BETO, DELETE, abono, "", 404, "Movimiento no encontrado.");
+        rechaza(BETO, PUT, RUTA + "/deudas/" + deuda.get("id").asLong(), editarDeuda(1, false, "null", ""), 404,
+                "Deuda no encontrada.");
+        bien(ANA, DELETE, abono, "");
 
         assertThat(situacion().get("calculoTotal").asDouble()).isEqualTo(1150);
     }
@@ -224,6 +305,7 @@ class FinanzasTest extends PruebaConCuentas {
         JsonNode demo = laDemoSoloLee(RUTA);
         assertThat(demo.get("fondos").size()).isEqualTo(4);
         assertThat(demo.get("deudas").size()).isEqualTo(1);
+        assertThat(demo.get("deudas").get(0).get("fechaPago").isNull()).isFalse();
         assertThat(demo.get("calculoActual").asDouble()).isEqualTo(4380000);
         assertThat(demo.get("calculoTotal").asDouble()).isEqualTo(4440000);
     }
@@ -232,6 +314,17 @@ class FinanzasTest extends PruebaConCuentas {
     private JsonNode situacion() throws Exception {
         limpiarMemoria();
         return leer(ANA, RUTA);
+    }
+
+    /**
+     * Cada test es una sola transacción, así que un rechazo no la deshace como en
+     * la aplicación: se descarta lo que quedó en memoria sin guardar.
+     */
+    private void rechazaSinCambiar(HttpMethod metodo, String ruta, String cuerpo, int estado, String mensaje)
+            throws Exception {
+        limpiarMemoria();
+        rechaza(ANA, metodo, ruta, cuerpo, estado, mensaje);
+        entityManager.clear();
     }
 
     private void limpiarMemoria() {
@@ -259,7 +352,12 @@ class FinanzasTest extends PruebaConCuentas {
     }
 
     private static String ajuste(String operacion, String monto) {
-        return "{\"operacion\":\"" + operacion + "\",\"monto\":" + monto + "}";
+        return "{\"operacion\":\"" + operacion + "\",\"fecha\":\"2026-12-30\",\"monto\":" + monto + "}";
+    }
+
+    private static String editarDeuda(long monto, boolean meIncluyo, String fechaPago, String personas) {
+        return "{\"fecha\":\"2026-12-15\",\"montoTotal\":" + monto + ",\"meIncluyo\":" + meIncluyo
+                + ",\"fechaPago\":" + fechaPago + ",\"personas\":[" + personas + "]}";
     }
 
     private static String persona(JsonNode deuda, int posicion) {
