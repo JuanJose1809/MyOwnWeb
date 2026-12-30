@@ -66,47 +66,48 @@ function filaTexto(item) {
     return fila;
 }
 
-/**
- * Filas de Interés y Proyectos: título más un número que se sube o baja.
- * Al llegar a 0 queda borrado solo; si se vuelve a subir, deja de estarlo.
- */
-function filaContador(item) {
-    const fila = document.createElement('div');
-    fila.className = item.borrado ? 'item-fila item-borrado' : 'item-fila';
+function botonContador(texto, titulo, inactivo, alPulsar) {
+    const boton = document.createElement('button');
+    boton.type = 'button';
+    boton.textContent = texto;
+    boton.title = titulo;
+    boton.disabled = inactivo;
+    boton.addEventListener('click', alPulsar);
+    return boton;
+}
 
-    const titulo = document.createElement('span');
-    titulo.className = 'item-titulo';
-    titulo.textContent = item.texto;
-    fila.appendChild(titulo);
-
+/** Título, un valor que se sube o baja y los botones de siempre. */
+function filaConValor(item, valor, menos, mas) {
+    const fila = filaTexto(item);
     const contador = document.createElement('div');
     contador.className = 'contador';
-
-    const menos = document.createElement('button');
-    menos.type = 'button';
-    menos.textContent = '−';
-    menos.title = 'Restar uno';
-    menos.addEventListener('click', () => {
-        cambiar('POST', `/${item.id}/restar`);
-    });
-    contador.appendChild(menos);
-
     const numero = document.createElement('span');
     numero.className = 'contador-numero';
-    numero.textContent = item.numero;
-    contador.appendChild(numero);
+    numero.textContent = valor;
+    contador.append(
+        botonContador('−', menos.titulo, Boolean(menos.inactivo), () => cambiar('POST', `/${item.id}/restar`)),
+        numero,
+        botonContador('+', mas.titulo, Boolean(mas.inactivo), () => cambiar('POST', `/${item.id}/sumar`)));
+    fila.insertBefore(contador, fila.lastChild);
+    return fila;
+}
 
-    const mas = document.createElement('button');
-    mas.type = 'button';
-    mas.textContent = '+';
-    mas.title = 'Sumar uno';
-    mas.addEventListener('click', () => {
-        cambiar('POST', `/${item.id}/sumar`);
-    });
-    contador.appendChild(mas);
+/** Interés: al llegar a 0 queda borrado solo; si se vuelve a subir, deja de estarlo. */
+function filaContador(item) {
+    return filaConValor(item, item.numero, { titulo: 'Restar uno' }, { titulo: 'Sumar uno' });
+}
 
-    fila.appendChild(contador);
-    fila.appendChild(acciones(fila, item));
+/** Estudio: el porcentaje de avance tacha esa misma parte del título. */
+function filaAvance(item) {
+    const fila = filaConValor(item, `${item.avance}%`,
+        { titulo: 'Bajar 10 %', inactivo: item.avance === 0 },
+        { titulo: 'Subir 10 %', inactivo: item.avance === 100 });
+    // El texto va en un span en línea: el tachado sigue los renglones uno tras otro.
+    const texto = document.createElement('span');
+    texto.className = 'texto-avance';
+    texto.style.setProperty('--avance', `${item.avance}%`);
+    texto.textContent = item.texto;
+    fila.querySelector('.item-titulo').replaceChildren(texto);
     return fila;
 }
 
@@ -153,9 +154,9 @@ function renderizarTodo() {
     if (document.activeElement !== el('titulo-estudio')) {
         el('titulo-estudio').textContent = Pendientes.tituloEstudio();
     }
-    renderizarLista('lista-estudio', Pendientes.deLista('ESTUDIO'), filaTexto);
+    renderizarLista('lista-estudio', Pendientes.deLista('ESTUDIO'), filaAvance);
     renderizarLista('lista-interes', Pendientes.deLista('INTERES'), filaContador);
-    renderizarLista('lista-proyectos', Pendientes.deLista('PROYECTOS'), filaContador);
+    renderizarLista('lista-proyectos', Pendientes.deLista('PROYECTOS'), filaTexto);
     renderizarLista('lista-cp', Pendientes.deLista('CP'), filaTexto);
     renderizarLista('lista-lp', Pendientes.deLista('LP'), filaTexto);
     renderizarCompras();
@@ -207,8 +208,7 @@ manejarFormulario('form-cp', 'CP', { texto: 'nuevo-cp' }, ['texto']);
 manejarFormulario('form-lp', 'LP', { texto: 'nuevo-lp' }, ['texto']);
 manejarFormulario('form-interes', 'INTERES',
     { texto: 'nuevo-interes', numero: 'nuevo-interes-numero' }, ['texto']);
-manejarFormulario('form-proyectos', 'PROYECTOS',
-    { texto: 'nuevo-proyecto', numero: 'nuevo-proyecto-numero' }, ['texto']);
+manejarFormulario('form-proyectos', 'PROYECTOS', { texto: 'nuevo-proyecto' }, ['texto']);
 manejarFormulario('form-compras', 'COMPRAS',
     { texto: 'nuevo-compra-nombre', precio: 'nuevo-compra-precio' }, ['texto', 'precio']);
 

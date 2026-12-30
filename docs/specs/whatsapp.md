@@ -97,7 +97,7 @@ Bot: ¿Urgencia, del 1 al 10?
 Tú:  8
 Bot: Guardado: 15 ene, Entregar taller de redes, urgencia 8.
 ```
-"Agregar a una lista" pregunta la lista (Estudio, Interés, Proyectos, Pendientes CP, Pendientes LP o Compras) y el texto. En Interés y Proyectos pide además el número, y en Compras el precio.
+"Agregar a una lista" pregunta la lista (Estudio, Interés, Proyectos, Pendientes CP, Pendientes LP o Compras) y el texto. En Interés pide además el número, y en Compras el precio.
 
 ### Hábitos
 ```

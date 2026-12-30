@@ -4,10 +4,26 @@ body {
 
 .panel-pendientes {
     display: grid;
-    grid-template-columns: 1fr 1fr 1.3fr;
+    grid-template-columns: 1fr 2.3fr;
     gap: 1.25rem;
     align-items: start;
     width: 100%;
+}
+
+/* Izquierda: Estudio y debajo Interés. */
+.columna-izquierda {
+    display: grid;
+    gap: 1.25rem;
+    min-width: 0;
+}
+
+/* Derecha: Pendientes CP, Pendientes LP y Proyectos; debajo, Compras y Deudas. */
+.columna-derecha {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 1.25rem;
+    align-items: start;
+    min-width: 0;
 }
 
 .caja {
@@ -17,27 +33,11 @@ body {
     padding: 1rem 1.25rem;
 }
 
-.caja-estudio {
-    grid-column: 1;
-    grid-row: 1;
-}
-
-.caja-interes {
-    grid-column: 1;
-    grid-row: 2;
-}
-
-.caja-proyectos {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-}
-
 .caja-cp-lp {
-    grid-column: 3;
-    grid-row: 1 / span 2;
     display: flex;
-    gap: 1rem;
+    gap: 1.25rem;
     align-items: start;
+    min-width: 0;
 }
 
 .caja-cp-lp .caja {
@@ -46,9 +46,7 @@ body {
 }
 
 .caja-compras {
-    grid-column: 1 / span 3;
-    grid-row: 3;
-    margin-top: 0.5rem;
+    grid-column: 1 / -1;
 }
 
 /*
@@ -61,41 +59,76 @@ main {
 
 @container (max-width: 1150px) {
     .panel-pendientes {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
         gap: 1rem;
+    }
+
+    .columna-izquierda,
+    .columna-derecha,
+    .caja-cp-lp {
+        gap: 1rem;
+    }
+
+    .columna-derecha {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     }
 
     .panel-pendientes .caja {
         padding: 1rem 0.75rem;
     }
 
-    .caja-cp-lp {
-        grid-column: 3 / span 2;
-    }
-
-    .caja-compras {
-        grid-column: 1 / -1;
-    }
-
-    /* En Interés y Proyectos el título va arriba y el contador debajo. */
+    /* En Estudio e Interés el título va arriba y el contador debajo. */
     .item-fila:has(.contador) .item-titulo {
         flex-basis: 100%;
     }
 }
 
-/* Aquí ya no caben cuatro columnas: CP y LP bajan, uno al lado del otro. */
+/*
+ * Aquí ya no caben cuatro columnas: Proyectos sigue a la derecha, CP y LP bajan,
+ * uno al lado del otro, y Compras queda al pie.
+ */
 @container (max-width: 860px) {
     .panel-pendientes {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
+    .columna-izquierda,
+    .columna-derecha {
+        display: contents;
+    }
+
+    .caja-estudio {
+        grid-area: 1 / 1;
+    }
+
+    .caja-interes {
+        grid-area: 2 / 1;
+    }
+
+    .caja-proyectos {
+        grid-area: 1 / 2 / span 2;
+    }
+
     .caja-cp-lp {
-        grid-column: 1 / -1;
-        grid-row: 3;
+        grid-area: 3 / 1 / auto / -1;
     }
 
     .caja-compras {
-        grid-row: 4;
+        grid-area: 4 / 1 / auto / -1;
+    }
+}
+
+/* En un teléfono, un cuadro debajo de otro: los botones siempre visibles necesitan el ancho. */
+@container (max-width: 480px) {
+    .panel-pendientes,
+    .caja-cp-lp {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .caja-cp-lp .caja {
+        flex: none;
     }
 }
 
@@ -254,12 +287,12 @@ main {
     pointer-events: auto;
 }
 
-/* No reserva espacio, para no achicar el texto de la fila. Junto a un precio sí. */
+/* No reserva espacio, para no achicar el texto de la fila. Junto a un precio o un contador sí. */
 .item-acciones {
     position: relative;
 }
 
-.item-fila:not(:has(.item-precio)) .item-editar {
+.item-fila:not(:has(.item-precio, .contador)) .item-editar {
     position: absolute;
     right: 100%;
     border-radius: 6px;
@@ -391,6 +424,64 @@ main {
 .form-agregar-compras input[type="number"] {
     flex: 1;
     min-width: 90px;
+}
+
+/*
+ * Tacha solo el porcentaje de avance. Con "slice" el fondo se reparte como si
+ * los renglones fueran uno solo: en un título largo tacha primero el de arriba.
+ */
+.texto-avance {
+    background: linear-gradient(currentColor, currentColor) 0 55% / var(--avance) 2px no-repeat;
+    -webkit-box-decoration-break: slice;
+    box-decoration-break: slice;
+}
+
+/* Ya borrado, el título va tachado entero como en las demás listas. */
+.item-borrado .texto-avance {
+    background: none;
+}
+
+.caja-estudio .contador-numero {
+    min-width: 3rem;
+}
+
+/* Las filas de Interés van un 20 % más pequeñas que las demás. */
+.caja-interes .item-titulo {
+    font-size: 1.04rem;
+}
+
+.caja-interes .contador-numero {
+    font-size: 0.88rem;
+}
+
+/*
+ * En las listas, los botones de cada fila solo aparecen con el cursor encima de
+ * la fila o al llegar a ella con el teclado. Conservan su espacio para que nada
+ * se mueva. El formulario de modificar no se oculta.
+ */
+.panel-pendientes .contador button,
+.panel-pendientes .item-acciones .item-marcar {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s ease;
+}
+
+.panel-pendientes .item-fila:is(:hover, :has(:focus-visible)) :is(.contador button, .item-marcar, .item-editar, .item-borrar) {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* En pantallas táctiles no hay cursor: todo queda siempre a la vista. */
+@media (hover: none) {
+    .panel-pendientes .item-fila :is(.contador button, .item-acciones button),
+    .panel-pendientes :is(.form-agregar, .form-agregar-compras) {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .panel-pendientes .item-fila .item-editar {
+        position: static;
+    }
 }
 
 /* --- historial --- */

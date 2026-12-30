@@ -70,6 +70,36 @@ class PendientesTest extends PruebaConCuentas {
         assertThat(deNuevo.get("borrado").asBoolean()).isFalse();
     }
 
+    /** Regla 28: el avance va de 0 a 100, de 10 en 10, y completarlo no tacha el pendiente. */
+    @Test
+    void elAvanceDeEstudioSubeYBajaDeDiezEnDiezSinSalirseDeCeroACien() throws Exception {
+        JsonNode estudio = agregar("ESTUDIO", "{\"texto\":\"Redes\"}");
+        assertThat(estudio.get("avance").asInt()).isZero();
+        assertThat(estudio.get("numero").isNull()).isTrue();
+        String ruta = SIN_FECHA + "/" + estudio.get("id").asLong();
+
+        assertThat(bien(ANA, POST, ruta + "/restar", "").get("avance").asInt()).isZero();
+        assertThat(bien(ANA, POST, ruta + "/sumar", "").get("avance").asInt()).isEqualTo(10);
+        for (int i = 0; i < 10; i++) {
+            bien(ANA, POST, ruta + "/sumar", "");
+        }
+        JsonNode completo = bien(ANA, PUT, ruta, "{\"texto\":\"Redes 2\"}");
+        assertThat(completo.get("avance").asInt()).isEqualTo(100);
+        assertThat(completo.get("borrado").asBoolean()).isFalse();
+        assertThat(bien(ANA, POST, ruta + "/restar", "").get("avance").asInt()).isEqualTo(90);
+        rechaza(BETO, POST, ruta + "/sumar", "", 404, "Pendiente no encontrado.");
+        assertThat(agregar("CP", "{\"texto\":\"Llamar\"}").get("avance").isNull()).isTrue();
+    }
+
+    /** Regla 9: solo Interés lleva número, y uno guardado de antes en Proyectos ya no se puede cambiar. */
+    @Test
+    void losProyectosNoLlevanNumero() throws Exception {
+        JsonNode proyecto = agregar("PROYECTOS", "{\"texto\":\"Huerta\",\"numero\":4}");
+        assertThat(proyecto.get("numero").isNull()).isTrue();
+        rechaza(ANA, POST, SIN_FECHA + "/" + proyecto.get("id").asLong() + "/restar", "", 400,
+                "Ese pendiente no lleva número.");
+    }
+
     @Test
     void borrarTachaYEliminarQuita() throws Exception {
         String ruta = SIN_FECHA + "/" + agregar("CP", "{\"texto\":\"Llamar\"}").get("id").asLong();

@@ -8,7 +8,8 @@ JuanJo lleva sus pendientes en un solo apartado con dos vistas: una con fecha (c
 
 ## Datos
 - Pendiente sin fecha: texto, si está borrado y el mes en que se registró. Vive en una de cinco listas: Estudio (título editable), Interés, Proyectos, Pendientes CP y Pendientes LP.
-- Contador: los de Interés y Proyectos además llevan un número que sube y baja.
+- Contador: los de Interés además llevan un número que sube y baja.
+- Avance: los de Estudio además llevan un porcentaje de 0 a 100.
 - Compra: nombre, precio aproximado, si está borrado y el mes. Van en la lista Compras y Deudas.
 - El mes solo se guarda al borrar (tachar). Lo que sigue pendiente no queda atado a ningún mes y por eso siempre aparece en el actual (regla 15).
 - Pendiente con fecha: fecha, concepto, urgencia del 1 al 10 y si está borrado.
@@ -18,24 +19,24 @@ Relaciones: cada pendiente pertenece a una lista y a un mes. Los pendientes con 
 ## Reglas decididas por JuanJo
 1. Un solo apartado con dos vistas: con fecha (calendario) y sin fecha (listas).
 2. En la vista sin fecha hay un cuadro Estudio arriba a la izquierda, con el título editable. Los ejemplos iniciales son Semestre 5, Hábitos Atómicos y Claude Code.
-3. Proyectos va entre Estudio y Pendientes CP. Interés va debajo de Estudio.
-4. Pendientes CP y Pendientes LP van a la derecha, en fila, uno al lado del otro, y solo llevan títulos.
-5. Compras y Deudas va fija al pie, ocupando el ancho. Cada línea lleva nombre y precio aproximado.
+3. Proyectos va a la derecha del todo, después de Pendientes LP. Interés va debajo de Estudio. (Cambiada el 30 de diciembre de 2026: antes Proyectos iba entre Estudio y Pendientes CP.)
+4. Pendientes CP y Pendientes LP van entre Estudio y Proyectos, en fila, uno al lado del otro, y solo llevan títulos.
+5. Compras y Deudas va debajo de Pendientes CP, Pendientes LP y Proyectos, ocupando el ancho de los tres. Cada línea lleva nombre y precio aproximado.
 6. Si Compras y Deudas no cabe a lo alto, se abre una segunda columna. Es la única lista que usa columnas.
 7. Los cuadros crecen y se achican según lo que tengan dentro, sin tapar el menú y dejando margen.
 8. El texto de un pendiente se ve completo. Si no cabe, el cuadro se agranda; no se corta ni se abrevia. (Reemplaza una regla anterior que decía que un título no podía ocupar dos renglones.)
-9. Interés y Proyectos llevan título más un número. El número se sube y se baja de a uno, y cada ítem se puede eliminar.
+9. Solo Interés lleva título más un número. El número se sube y se baja de a uno, y cada ítem se puede eliminar.
 10. Cuando el número llega a 0, el pendiente queda borrado automáticamente.
 11. Borrar es distinto de eliminar: borrar solo tacha el pendiente y lo deja a la vista; eliminar lo quita del todo.
 12. La opción de borrado va junto a la X de eliminar.
-13. La X de eliminar solo aparece cuando el cursor está encima del recuadro de ese pendiente.
+13. En la vista sin fecha, los botones de cada pendiente (menos, más, borrar, modificar y eliminar) solo aparecen cuando el cursor está encima de su recuadro. El número de Interés siempre se ve. En pantallas táctiles, sin cursor, los botones quedan a la vista.
 14. La opción de agregar de cada cuadro solo aparece cuando el cursor está encima de ese cuadro.
 15. Cada mes, lo que no quedó borrado pasa al mes siguiente.
 16. Hay un historial de lo realizado en meses anteriores, con lo que quedó en estado borrado.
 17. El historial está disponible siempre que estés en Pendientes, detrás de un botón arriba a la derecha. Al darle clic se abre como ventana.
 18. El historial tiene tres filtros (Los dos, Calendario, Sin fecha) y un selector de mes. Las dos fuentes se muestran separadas por columnas, y la de calendario lleva la fecha.
 19. En la vista sin fecha, los títulos de los cuadros van al doble de tamaño y centrados.
-20. El texto de todos los pendientes va 1,5 veces más grande.
+20. El texto de todos los pendientes va 1,5 veces más grande, menos el de Interés, que va un 20 % más pequeño que los demás.
 21. En el calendario, al hacer clic en un día se abre una ventana con todas las tareas de ese día.
 22. Dentro de esa ventana también se pueden agregar tareas.
 23. Las tareas del día se ordenan de arriba a abajo según la urgencia.
@@ -43,6 +44,7 @@ Relaciones: cada pendiente pertenece a una lista y a un mes. Los pendientes con 
 25. Se pueden eliminar pendientes desde la ventana del día.
 26. Hay botones para moverse a los meses siguientes y anteriores.
 27. Un pendiente ya creado se puede modificar con un botón (de `VISION.md`): el texto en todos, el precio en Compras y Deudas, y el concepto y la urgencia en los que llevan fecha. Modificarlo no cambia si está tachado.
+28. Los de Estudio llevan un porcentaje de avance, y se tacha ese mismo porcentaje del título.
 
 ## Propuesto por Claude, falta tu aprobación
 - El paso de mes de la regla 15 se aplica **solo a los pendientes sin fecha**. A uno con fecha no se le cambia la fecha que tú pusiste.
@@ -50,7 +52,8 @@ Relaciones: cada pendiente pertenece a una lista y a un mes. Los pendientes con 
 - Compras y Deudas usa como máximo dos columnas, nunca tres.
 - Cuando dos tareas del mismo día tienen la misma urgencia, va primero la que se agregó primero.
 - Cada día del calendario muestra un puntito por tarea: azul si está pendiente, gris si ya está borrada.
-- Al crear un ítem de Interés o Proyectos se pide el número inicial; si no se escribe, empieza en 1.
+- Al crear un ítem de Interés se pide el número inicial; si no se escribe, empieza en 1.
+- El porcentaje de Estudio empieza en 0 % y cambia de 10 en 10. Al llegar a 100 % el título queda tachado entero, pero no pasa al historial hasta marcarlo con el ✓.
 - Si un contador que llegó a 0 vuelve a subir, deja de estar borrado.
 - Compras y Deudas sigue las mismas reglas de borrado y paso de mes que las demás listas.
 
@@ -65,10 +68,10 @@ Todos usan el usuario de la sesión.
 Sin fecha, en `/api/pendientes/sin-fecha`. `{lista}` es `ESTUDIO`, `INTERES`, `PROYECTOS`, `CP`, `LP` o `COMPRAS`.
 - `GET /`: título de Estudio y todos los pendientes, también los borrados.
 - `PUT /titulo-estudio`: `{ titulo }`. Vacío vuelve a "Estudio".
-- `POST /listas/{lista}`: `{ texto, numero, precio }`. El número solo cuenta en Interés y Proyectos, y el precio solo en Compras.
+- `POST /listas/{lista}`: `{ texto, numero, precio }`. El número solo cuenta en Interés, y el precio solo en Compras.
 - `PUT /{id}`: `{ texto, precio }`. Lo modifica; el precio solo cuenta en Compras.
 - `PUT /{id}/borrado` lo tacha y `DELETE /{id}/borrado` le quita el tachado.
-- `POST /{id}/sumar` y `POST /{id}/restar`: de a uno, solo en Interés y Proyectos.
+- `POST /{id}/sumar` y `POST /{id}/restar`: de a uno en Interés y de 10 en 10 (entre 0 y 100) en Estudio.
 - `DELETE /{id}`: lo elimina del todo.
 
 Con fecha, en `/api/pendientes/con-fecha`.

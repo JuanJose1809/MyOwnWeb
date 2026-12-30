@@ -71,12 +71,12 @@ public class PendienteController {
 
     @PostMapping("/{id}/sumar")
     public PendienteResponse sumar(@PathVariable Long id) {
-        return PendienteResponse.de(pendienteService.sumarUno(id));
+        return PendienteResponse.de(pendienteService.sumar(id));
     }
 
     @PostMapping("/{id}/restar")
     public PendienteResponse restar(@PathVariable Long id) {
-        return PendienteResponse.de(pendienteService.restarUno(id));
+        return PendienteResponse.de(pendienteService.restar(id));
     }
 
     @DeleteMapping("/{id}")

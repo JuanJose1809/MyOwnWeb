@@ -33,13 +33,13 @@ class DemoPendientes implements DatosDemo {
         conFecha.deleteByUsuarioId(demo.getId());
 
         YearMonth mes = YearMonth.from(hoy);
-        texto(demo, ESTUDIO, "Curso de fotografía", null);
-        texto(demo, ESTUDIO, "Leer un libro de cocina", null);
+        estudio(demo, "Curso de fotografía", 40);
+        estudio(demo, "Leer un libro de cocina", 70);
         texto(demo, ESTUDIO, "Repasar inglés", mes.minusMonths(1));
         guardar(new Pendiente(demo, INTERES, "Cine", 3, null), null);
         guardar(new Pendiente(demo, INTERES, "Recetas", 2, null), null);
-        guardar(new Pendiente(demo, PROYECTOS, "Huerta", 4, null), null);
-        guardar(new Pendiente(demo, PROYECTOS, "Álbum", 1, null), null);
+        texto(demo, PROYECTOS, "Huerta", null);
+        texto(demo, PROYECTOS, "Álbum", null);
         texto(demo, CP, "Llevar la bicicleta al taller", null);
         texto(demo, CP, "Ordenar el escritorio", mes);
         texto(demo, LP, "Aprender a tocar guitarra", null);
@@ -59,6 +59,12 @@ class DemoPendientes implements DatosDemo {
 
     private void texto(Usuario demo, ListaPendientes lista, String texto, YearMonth completado) {
         guardar(new Pendiente(demo, lista, texto, null, null), completado);
+    }
+
+    private void estudio(Usuario demo, String texto, int avance) {
+        Pendiente pendiente = new Pendiente(demo, ESTUDIO, texto, null, null);
+        pendiente.setAvance(avance);
+        guardar(pendiente, null);
     }
 
     private void compra(Usuario demo, String nombre, long precio, YearMonth completado) {
