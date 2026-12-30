@@ -1,6 +1,9 @@
 package io.github.juanjose1809.webpersonal.whatsapp;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 import java.nio.charset.StandardCharsets;
@@ -26,6 +29,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * Reglas de docs/specs/whatsapp.md, entrando por la misma dirección que usa Meta
  * y con la base real. Lo único simulado es el envío de la respuesta.
  */
+@ExtendWith(OutputCaptureExtension.class)
 class BotWhatsappTest extends ConversacionDePrueba {
 
     // Seguridad
@@ -357,5 +361,24 @@ class BotWhatsappTest extends ConversacionDePrueba {
         byte[] cuerpo = ("{\"entry\":[{\"changes\":[{\"value\":{\"metadata\":{\"phone_number_id\":\"1000\"},"
                 + "\"statuses\":[{\"id\":\"x\",\"status\":\"read\"}]}}]}]}").getBytes(StandardCharsets.UTF_8);
         assertThat(entregar(cuerpo, FirmaWhatsapp.firmar(cuerpo, "secreto-inventado")).getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void elRegistroDiceDondeSeDetuvoCadaMensajeSinDatosPersonales(CapturedOutput registro) throws Exception {
+        byte[] cuerpo = aviso(WA_ANA, "prueba-registro", "texto-privado", Instant.now());
+        entregar(cuerpo, null);
+        assertThat(registro).contains("llegó sin firma");
+        entregar(cuerpo, FirmaWhatsapp.firmar(cuerpo, "otro-secreto"));
+        assertThat(registro).contains("revisa WHATSAPP_APP_SECRET").doesNotContain("Aviso de Meta aceptado");
+
+        escribir(WA_ANA, "texto-privado");
+        assertThat(registro).contains("Aviso de Meta aceptado, con 1 mensajes", "el WhatsApp no está conectado");
+        escribir(WA_ANA, "conectar ABCDEFGH");
+        assertThat(registro).contains("el código no existe, ya se usó o venció");
+        String codigo = pedirCodigo(ANA);
+        escribir(WA_ANA, "conectar " + codigo);
+        assertThat(registro).contains("WhatsApp conectado a una cuenta");
+
+        assertThat(registro).doesNotContain("texto-privado", WA_ANA, "ABCDEFGH", codigo, "secreto-inventado");
     }
 }

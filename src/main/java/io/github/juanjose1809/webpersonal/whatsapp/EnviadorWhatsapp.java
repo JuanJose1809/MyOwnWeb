@@ -3,6 +3,8 @@ package io.github.juanjose1809.webpersonal.whatsapp;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
@@ -47,22 +49,41 @@ class EnviadorWhatsapp {
         cuerpo.put("type", "text");
         cuerpo.put("text", Map.of("body", texto.substring(0, Math.min(texto.length(), LARGO_MAXIMO))));
 
-        HttpRequest peticion = HttpRequest.newBuilder(
+        try {
+            HttpResponse<String> respuesta = cliente.send(peticion(cuerpo), HttpResponse.BodyHandlers.ofString());
+            if (respuesta.statusCode() == 200) {
+                registro.info("Respuesta del bot entregada a Meta");
+            } else {
+                registro.warn("Meta rechazó la respuesta del bot: HTTP {}, error {}",
+                        respuesta.statusCode(), codigoDeError(respuesta.body()));
+            }
+        } catch (IllegalArgumentException ex) {
+            // El mensaje de este error trae el token completo: no se registra.
+            registro.warn("No se pudo enviar la respuesta del bot: WHATSAPP_TOKEN o el número tienen caracteres no válidos");
+        } catch (IOException ex) {
+            registro.warn("No se pudo enviar la respuesta del bot: {}", ex.getClass().getSimpleName());
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private HttpRequest peticion(Map<String, Object> cuerpo) {
+        return HttpRequest.newBuilder(
                         URI.create(configuracion.apiUrl + "/" + configuracion.phoneNumberId + "/messages"))
                 .timeout(ESPERA)
                 .header("Authorization", "Bearer " + configuracion.token)
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(cuerpo)))
                 .build();
+    }
+
+    /** Solo el número del error (190 es token vencido); el texto de Meta podría traer datos. */
+    private String codigoDeError(String cuerpo) {
         try {
-            HttpResponse<Void> respuesta = cliente.send(peticion, HttpResponse.BodyHandlers.discarding());
-            if (respuesta.statusCode() != 200) {
-                registro.warn("Meta rechazó la respuesta del bot con el código {}", respuesta.statusCode());
-            }
-        } catch (IOException ex) {
-            registro.warn("No se pudo enviar la respuesta del bot: {}", ex.getClass().getSimpleName());
-        } catch (InterruptedException ex) {
-            Thread.currentThread().interrupt();
+            JsonNode codigo = json.readTree(cuerpo).path("error").path("code");
+            return codigo.isInt() ? codigo.toString() : "desconocido";
+        } catch (JacksonException ex) {
+            return "desconocido";
         }
     }
 }
