@@ -381,4 +381,15 @@ class BotWhatsappTest extends ConversacionDePrueba {
 
         assertThat(registro).doesNotContain("texto-privado", WA_ANA, "ABCDEFGH", codigo, "secreto-inventado");
     }
+
+    @Test
+    void siMetaNoEntregaUnaRespuestaQuedaElNumeroDelError(CapturedOutput registro) throws Exception {
+        byte[] cuerpo = ("{\"entry\":[{\"changes\":[{\"value\":{\"metadata\":{\"phone_number_id\":\"1000\"},"
+                + "\"statuses\":[{\"status\":\"failed\",\"recipient_id\":\"573000000000\","
+                + "\"errors\":[{\"code\":131042,\"title\":\"dato-privado\"}]}]}}]}]}").getBytes(StandardCharsets.UTF_8);
+
+        assertThat(entregar(cuerpo, FirmaWhatsapp.firmar(cuerpo, "secreto-inventado")).getStatus()).isEqualTo(200);
+        assertThat(registro).contains("no entregó una respuesta del bot: error 131042")
+                .doesNotContain("573000000000", "dato-privado");
+    }
 }

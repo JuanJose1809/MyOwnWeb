@@ -99,7 +99,7 @@ class WebhookController {
         respuesta.ifPresent(texto -> enviador.responder(mensaje, texto));
     }
 
-    /** Meta también avisa por aquí de entregas y lecturas; eso no trae "messages" y se ignora. */
+    /** Meta también avisa por aquí de entregas y lecturas; de eso solo se registran los fallos. */
     private List<MensajeEntrante> leer(JsonNode aviso) {
         List<MensajeEntrante> mensajes = new ArrayList<>();
         for (JsonNode entrada : aviso.path("entry")) {
@@ -109,6 +109,7 @@ class WebhookController {
                     registro.warn("Aviso ignorado: es de otro número, revisa WHATSAPP_PHONE_NUMBER_ID");
                     continue;
                 }
+                registrarFallosDeEntrega(valor.path("statuses"));
                 for (JsonNode mensaje : valor.path("messages")) {
                     leerMensaje(mensaje).ifPresent(mensajes::add);
                 }
@@ -116,6 +117,17 @@ class WebhookController {
         }
         registro.info("Aviso de Meta aceptado, con {} mensajes por atender", mensajes.size());
         return mensajes;
+    }
+
+    /** Meta puede aceptar una respuesta y avisar después que no la entregó. Solo se registra el número del error. */
+    private static void registrarFallosDeEntrega(JsonNode estados) {
+        for (JsonNode estado : estados) {
+            if ("failed".equals(texto(estado.path("status")))) {
+                JsonNode codigo = estado.path("errors").path(0).path("code");
+                registro.warn("Meta no entregó una respuesta del bot: error {}",
+                        codigo.isInt() ? codigo.toString() : "desconocido");
+            }
+        }
     }
 
     private static Optional<MensajeEntrante> leerMensaje(JsonNode mensaje) {

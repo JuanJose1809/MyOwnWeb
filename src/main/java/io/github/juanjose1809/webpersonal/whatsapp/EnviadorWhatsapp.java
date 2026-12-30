@@ -52,7 +52,7 @@ class EnviadorWhatsapp {
         try {
             HttpResponse<String> respuesta = cliente.send(peticion(cuerpo), HttpResponse.BodyHandlers.ofString());
             if (respuesta.statusCode() == 200) {
-                registro.info("Respuesta del bot entregada a Meta");
+                registro.info("Meta aceptó la respuesta del bot");
             } else {
                 registro.warn("Meta rechazó la respuesta del bot: HTTP {}, error {}",
                         respuesta.statusCode(), codigoDeError(respuesta.body()));
