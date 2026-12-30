@@ -172,11 +172,30 @@ function renderizarPagos() {
     el('total-pagos').textContent = lista.length > 0 ? `Total: ${formatoMoneda.format(total - tachado)}` : '';
 }
 
+// --- pendientes de corto plazo -------------------------------------------------
+
+function filaCortoPlazo(pendiente) {
+    const fila = crear('div', pendiente.borrado ? 'item-fila item-borrado' : 'item-fila', '');
+    fila.append(crear('span', 'item-titulo', pendiente.texto),
+        botonTachar(pendiente, pendiente.texto, SIN_FECHA));
+    return fila;
+}
+
+function renderizarCortoPlazo() {
+    const contenedor = el('lista-cp');
+    contenedor.textContent = '';
+    contenedor.append(...inicio.cortoPlazo.map(filaCortoPlazo));
+    if (inicio.cortoPlazo.length === 0) {
+        contenedor.appendChild(vacio('No tienes pendientes de corto plazo.'));
+    }
+}
+
 function renderizar() {
     el('fecha-hoy').textContent = fechaLarga(inicio.hoy);
     renderizarPendientes();
     renderizarHabitos();
     renderizarPagos();
+    renderizarCortoPlazo();
     el('panel-inicio').hidden = false;
 }
 

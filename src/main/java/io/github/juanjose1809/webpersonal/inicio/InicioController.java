@@ -37,8 +37,12 @@ public class InicioController {
     public record PagosResponse(BigDecimal total, List<PagoResponse> lista) {
     }
 
+    public record CortoPlazoResponse(Long id, String texto) {
+    }
+
     public record InicioResponse(LocalDate hoy, HabitosResponse habitos, List<PendienteResponse> atrasados,
-                                 List<PendienteResponse> cercanos, PagosResponse pagos) {
+                                 List<PendienteResponse> cercanos, PagosResponse pagos,
+                                 List<CortoPlazoResponse> cortoPlazo) {
     }
 
     private final InicioService inicioService;
@@ -58,6 +62,8 @@ public class InicioController {
                 inicio.atrasados().stream().map(PendienteResponse::de).toList(),
                 inicio.cercanos().stream().map(PendienteResponse::de).toList(),
                 new PagosResponse(inicio.totalPagos(), inicio.pagos().stream()
-                        .map(pago -> new PagoResponse(pago.getId(), pago.getTexto(), pago.getPrecio())).toList()));
+                        .map(pago -> new PagoResponse(pago.getId(), pago.getTexto(), pago.getPrecio())).toList()),
+                inicio.cortoPlazo().stream()
+                        .map(pendiente -> new CortoPlazoResponse(pendiente.getId(), pendiente.getTexto())).toList());
     }
 }

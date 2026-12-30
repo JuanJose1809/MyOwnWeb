@@ -122,6 +122,19 @@ class InicioTest extends PruebaConCuentas {
         assertThat(inicio.totalPagos()).isEqualByComparingTo("225000");
     }
 
+    /** Reglas 11 y 12: solo la lista CP, sin lo tachado. */
+    @Test
+    @WithMockUser(ANA)
+    void cortoPlazoSonLosDeCPSinTachar() {
+        pendienteService.agregar(ListaPendientes.CP, "Llamar", null, null);
+        Pendiente hecho = pendienteService.agregar(ListaPendientes.CP, "Hecho", null, null);
+        pendienteService.cambiarBorrado(hecho.getId(), true);
+        pendienteService.agregar(ListaPendientes.CP, "Ordenar", null, null);
+        pendienteService.agregar(ListaPendientes.LP, "De largo plazo", null, null);
+
+        assertThat(verEl29().cortoPlazo()).extracting(Pendiente::getTexto).containsExactly("Llamar", "Ordenar");
+    }
+
     /** Regla 4: 1 de enero en UTC, pero todavía 31 de diciembre en Colombia. */
     @Test
     @WithMockUser(ANA)
@@ -139,6 +152,7 @@ class InicioTest extends PruebaConCuentas {
         bien(ANA, POST, conFecha, "{\"fecha\":\"" + hoy.minusDays(1)
                 + "\",\"concepto\":\"Vieja de Ana\",\"urgencia\":5}");
         bien(ANA, POST, "/api/pendientes/sin-fecha/listas/COMPRAS", "{\"texto\":\"De Ana\",\"precio\":1000}");
+        bien(ANA, POST, "/api/pendientes/sin-fecha/listas/CP", "{\"texto\":\"CP de Ana\"}");
         bien(ANA, POST, "/api/habitos/meses/" + YearMonth.from(hoy) + "/habitos",
                 "{\"tipo\":\"DIARIO\",\"nombre\":\"De Ana\"}");
 
@@ -149,11 +163,13 @@ class InicioTest extends PruebaConCuentas {
         assertThat(deAna.get("pagos").get("total").asDouble()).isEqualTo(1000);
         assertThat(deAna.get("habitos").get("casilla").asInt()).isEqualTo(hoy.getDayOfMonth());
         assertThat(deAna.get("habitos").get("porMarcar").get(0).get("nombre").asString()).isEqualTo("De Ana");
+        assertThat(deAna.get("cortoPlazo").get(0).get("texto").asString()).isEqualTo("CP de Ana");
 
         JsonNode deBeto = leer(BETO, INICIO);
         assertThat(deBeto.get("cercanos").isEmpty()).isTrue();
         assertThat(deBeto.get("atrasados").isEmpty()).isTrue();
         assertThat(deBeto.get("pagos").get("lista").isEmpty()).isTrue();
+        assertThat(deBeto.get("cortoPlazo").isEmpty()).isTrue();
         assertThat(deBeto.get("habitos").get("porMarcar").isEmpty()).isTrue();
 
         bien(ANA, PUT, conFecha + "/" + id + "/borrado", "");
@@ -168,6 +184,7 @@ class InicioTest extends PruebaConCuentas {
         JsonNode demo = laDemoSoloLee(INICIO);
         assertThat(demo.get("habitos").get("porMarcar").isEmpty()).isFalse();
         assertThat(demo.get("cercanos").isEmpty()).isFalse();
+        assertThat(demo.get("cortoPlazo").isEmpty()).isFalse();
         assertThat(demo.get("pagos").get("lista").isEmpty()).isFalse();
     }
 

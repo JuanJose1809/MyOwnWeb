@@ -42,7 +42,8 @@ public class InicioService {
     }
 
     public record Inicio(LocalDate hoy, HabitosDeHoy habitos, List<PendienteConFecha> atrasados,
-                         List<PendienteConFecha> cercanos, List<Pendiente> pagos, BigDecimal totalPagos) {
+                         List<PendienteConFecha> cercanos, List<Pendiente> pagos, BigDecimal totalPagos,
+                         List<Pendiente> cortoPlazo) {
     }
 
     /** Si guardada es false, el mes no tiene hoja todavía y los hábitos van sin id. */
@@ -55,13 +56,19 @@ public class InicioService {
         List<PendienteConFecha> sinTachar = calendarioService.listar(null, hoy.plusDays(DIAS_CERCANOS)).stream()
                 .filter(pendiente -> !pendiente.isBorrado())
                 .toList();
-        List<Pendiente> pagos = pendienteService.listar().stream()
-                .filter(pendiente -> pendiente.getLista() == ListaPendientes.COMPRAS && !pendiente.isBorrado())
-                .toList();
+        List<Pendiente> sinFecha = pendienteService.listar();
+        List<Pendiente> pagos = sinTacharDe(sinFecha, ListaPendientes.COMPRAS);
         return new Inicio(hoy, habitosDe(hoy),
                 sinTachar.stream().filter(pendiente -> pendiente.getFecha().isBefore(hoy)).toList(),
                 sinTachar.stream().filter(pendiente -> !pendiente.getFecha().isBefore(hoy)).toList(),
-                pagos, pagos.stream().map(Pendiente::getPrecio).reduce(BigDecimal.ZERO, BigDecimal::add));
+                pagos, pagos.stream().map(Pendiente::getPrecio).reduce(BigDecimal.ZERO, BigDecimal::add),
+                sinTacharDe(sinFecha, ListaPendientes.CP));
+    }
+
+    private static List<Pendiente> sinTacharDe(List<Pendiente> pendientes, ListaPendientes lista) {
+        return pendientes.stream()
+                .filter(pendiente -> pendiente.getLista() == lista && !pendiente.isBorrado())
+                .toList();
     }
 
     /** Regla 7: los diarios con la casilla de hoy vacía. */
