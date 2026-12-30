@@ -2,12 +2,7 @@ const el = (id) => document.getElementById(id);
 
 const RUTA = '/api/finanzas';
 
-const TIPOS = {
-    CUENTA: 'Cuenta',
-    AHORRO: 'Ahorro',
-    GASTOS: 'Gastos',
-    INVERSIONES: 'Inversiones',
-};
+const { TIPOS, plata } = Finanzas;
 
 const AJUSTES = {
     SUMAR: { boton: '+ Sumar', titulo: 'Sumar a la deuda de', etiqueta: 'Cuánto más te debe', guardar: 'Sumar' },
@@ -18,25 +13,6 @@ const NOMBRES_MES = [
     'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
     'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
 ];
-
-const formatoMoneda = new Intl.NumberFormat('es-CO', {
-    style: 'currency',
-    currency: 'COP',
-    maximumFractionDigits: 0,
-});
-
-const CLAVE_MONTOS_OCULTOS = 'finanzas-montos-ocultos';
-
-/** Se recuerda en este navegador: si quedaron ocultos, al volver a entrar siguen ocultos. */
-let montosOcultos = localStorage.getItem(CLAVE_MONTOS_OCULTOS) === '1';
-
-/** Todo monto que se muestre en la página pasa por aquí, para que el botón los oculte todos. */
-function plata(valor) {
-    if (montosOcultos) {
-        return '$\u00a0••••••'; // siempre igual de largo, para no dar pistas de la cantidad
-    }
-    return formatoMoneda.format(valor || 0);
-}
 
 function fechaIsoDeHoy() {
     const hoy = new Date();
@@ -109,57 +85,13 @@ document.addEventListener('keydown', (evento) => {
 function renderizarSituacion() {
     const actual = el('calculo-actual');
     actual.textContent = plata(estado.calculoActual);
-    actual.classList.toggle('negativa', !montosOcultos && estado.calculoActual < 0);
+    actual.classList.toggle('negativa', !Finanzas.montosOcultos() && estado.calculoActual < 0);
 
     const total = el('calculo-total');
     total.textContent = plata(estado.calculoTotal);
-    total.classList.toggle('negativa', !montosOcultos && estado.calculoTotal < 0);
+    total.classList.toggle('negativa', !Finanzas.montosOcultos() && estado.calculoTotal < 0);
 
-    const desglose = el('desglose');
-    desglose.innerHTML = '';
-
-    Object.entries(TIPOS).forEach(([tipo, etiqueta]) => {
-        const fondos = estado.fondos.filter((f) => f.tipo === tipo);
-        const caja = document.createElement('div');
-        caja.className = 'desglose-tipo';
-
-        const titulo = document.createElement('h4');
-        titulo.textContent = etiqueta;
-        caja.appendChild(titulo);
-
-        if (fondos.length === 0) {
-            const vacio = document.createElement('p');
-            vacio.className = 'vacio';
-            vacio.textContent = 'Sin fondos.';
-            caja.appendChild(vacio);
-        } else {
-            let suma = 0;
-            fondos.forEach((fondo) => {
-                suma += fondo.saldo;
-                const linea = document.createElement('div');
-                linea.className = 'desglose-linea';
-                const nombre = document.createElement('span');
-                nombre.textContent = fondo.nombre;
-                const valor = document.createElement('span');
-                valor.textContent = plata(fondo.saldo);
-                linea.appendChild(nombre);
-                linea.appendChild(valor);
-                caja.appendChild(linea);
-            });
-            const lineaTotal = document.createElement('div');
-            lineaTotal.className = 'desglose-linea desglose-total';
-            const etiquetaTotal = document.createElement('span');
-            etiquetaTotal.textContent = 'Total';
-            const valorTotal = document.createElement('span');
-            valorTotal.textContent = plata(suma);
-            lineaTotal.appendChild(etiquetaTotal);
-            lineaTotal.appendChild(valorTotal);
-            caja.appendChild(lineaTotal);
-        }
-
-        desglose.appendChild(caja);
-    });
-
+    Finanzas.renderizarResumen(el('desglose'), estado.fondos);
     renderizarDeudas();
 }
 
@@ -613,13 +545,12 @@ function renderizarTodo() {
 // --- ocultar montos ------------------------------------------------------
 
 function renderizarBotonMontos() {
-    el('boton-montos').textContent = montosOcultos ? 'Mostrar montos' : 'Ocultar montos';
+    el('boton-montos').textContent = Finanzas.montosOcultos() ? 'Mostrar montos' : 'Ocultar montos';
     el('boton-montos').hidden = false;
 }
 
 el('boton-montos').addEventListener('click', () => {
-    montosOcultos = !montosOcultos;
-    localStorage.setItem(CLAVE_MONTOS_OCULTOS, montosOcultos ? '1' : '0');
+    Finanzas.alternarMontos();
     renderizarBotonMontos();
     renderizarTodo();
 });

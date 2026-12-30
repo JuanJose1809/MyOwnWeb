@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/menu/menu.css">
     <link rel="stylesheet" href="/pendientes/pendientes.css">
     <link rel="stylesheet" href="/habitos/habitos.css">
+    <link rel="stylesheet" href="/finanzas/finanzas.css">
     <link rel="stylesheet" href="/inicio/inicio.css">
 </head>
 <body>
@@ -32,6 +33,13 @@
 
 <main>
     <div class="panel-inicio" id="panel-inicio" hidden>
+        <section class="inicio-resumen">
+            <div class="inicio-titulo">
+                <h2>Resumen por tipo</h2>
+                <a href="/finanzas/index.html">Ver finanzas</a>
+            </div>
+            <div class="desglose" id="resumen-tipo"></div>
+        </section>
         <section class="inicio-pendientes">
             <div class="inicio-titulo">
                 <h2>Pendientes cercanos</h2>
@@ -54,11 +62,18 @@
             <div class="lista-items" id="lista-pagos"></div>
             <p class="inicio-total" id="total-pagos"></p>
         </section>
+        <section class="inicio-cp">
+            <div class="inicio-titulo">
+                <h2>Pendientes CP</h2>
+                <a href="/pendientes/index.html">Ver pendientes</a>
+            </div>
+            <div class="lista-items" id="lista-cp"></div>
+        </section>
     </div>
 </main>
 
 <script src="/auth/csrf.js"></script>
 <script src="/menu/menu.js"></script>
-<script src="/almacen/almacen.js" data-scripts="/inicio/inicio.js"></script>
+<script src="/almacen/almacen.js" data-scripts="/finanzas/finanzas-comun.js /inicio/inicio.js"></script>
 </body>
 </html>

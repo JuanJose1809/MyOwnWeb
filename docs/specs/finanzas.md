@@ -49,7 +49,7 @@ Relaciones: un Fondo tiene muchos Movimientos. Una Deuda tiene muchas Personas. 
 - La parte propia de una deuda compartida **no** se resta de ningún fondo de gastos: solo se muestra como información.
 - Situación actual incluye un resumen por tipo, con cada fondo y su total.
 - Los fondos y las deudas se pueden eliminar; la X aparece al pasar el cursor por encima.
-- Ocultar montos tapa todas las cifras de Finanzas con `$ ••••••`, siempre del mismo largo, y quita el rojo de los totales negativos. Los nombres, los conceptos, las fechas y si algo entró o salió se siguen viendo.
+- Ocultar montos tapa todas las cifras de Finanzas con `$ ••••••`, siempre del mismo largo, y quita el rojo de los totales negativos. También tapa el resumen por tipo de Inicio. Los nombres, los conceptos, las fechas y si algo entró o salió se siguen viendo.
 - La elección se recuerda en el navegador: si quedaron ocultos, siguen ocultos al volver a entrar.
 - Ocultar es solo visual: protege de quien mira la pantalla, no de quien use la sesión abierta. Lo que se escribe en una ventana para crear algo sí se ve.
 
