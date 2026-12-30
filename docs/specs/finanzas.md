@@ -10,7 +10,7 @@ Que JuanJo arme a mano su vida financiera: dónde está repartido el dinero, cu�
 - Fondo: tipo, nombre, cantidad con la que se creó y sus movimientos. Hay cuatro tipos: Cuenta, Ahorro, Gastos e Inversiones.
 - Movimiento: fecha, concepto, monto y si el dinero entra o sale.
 - Deuda a cobrar: fecha, cantidad total, si JuanJo se incluye en el reparto, y las personas a las que se les cobra.
-- Persona de una deuda: nombre y si ya pagó.
+- Persona de una deuda: nombre, si ya pagó y su ajuste: lo que se le ha sumado menos lo que se le ha restado.
 
 Relaciones: un Fondo tiene muchos Movimientos. Una Deuda tiene muchas Personas. El saldo de un fondo sale de la cantidad inicial más lo que entró menos lo que salió.
 
@@ -33,6 +33,7 @@ Relaciones: un Fondo tiene muchos Movimientos. Una Deuda tiene muchas Personas. 
 16. Situación actual muestra dos cifras: Cálculo actual y Cálculo total.
 17. Un botón oculta los montos, para mostrar la pantalla sin revelar el dinero, y los vuelve a mostrar.
 18. Se pueden importar los movimientos desde un extracto del banco, revisándolos antes de guardarlos. Ver "Importar extractos".
+19. A una deuda se le puede sumar o restar (también está en `docs/VISION.md`).
 
 ## Propuesto por Claude, falta tu aprobación
 - Cálculo actual = Cuenta + Ahorro + Inversiones − Gastos acumulados. Las deudas por cobrar quedan fuera.
@@ -41,6 +42,10 @@ Relaciones: un Fondo tiene muchos Movimientos. Una Deuda tiene muchas Personas. 
 - Dentro de un fondo de Gastos, un movimiento que entra aumenta lo acumulado y uno que sale lo abona.
 - Se puede marcar quién ya pagó su parte de una deuda; al marcarlo, deja de contar en lo que falta por cobrar.
 - Marcar a alguien como pagado **no** mueve plata a ningún fondo: solo lo saca de lo que falta por cobrar.
+- Sumar y restar se hace por persona: sumar es que debe más y restar es que abonó una parte. Cambia lo que falta por cobrar y el Cálculo total, y **no** mueve plata a ningún fondo. La cantidad total de la deuda y la parte del reparto quedan como se crearon; si la persona ya no debe esa parte, se muestra al lado como "inicial".
+- No se puede restar más de lo que la persona debe. Si al restar queda en cero (o en menos de un peso, que la página no muestra), se marca como pagada.
+- A quien ya pagó no se le suma ni se le resta; primero se le quita la marca.
+- Solo se guarda el resultado, no la lista de abonos con su fecha.
 - La parte propia de una deuda compartida **no** se resta de ningún fondo de gastos: solo se muestra como información.
 - Situación actual incluye un resumen por tipo, con cada fondo y su total.
 - Los fondos y las deudas se pueden eliminar; la X aparece al pasar el cursor por encima.
@@ -104,11 +109,13 @@ Todos usan el usuario de la sesión.
 - `POST /api/finanzas/deudas`: `{ fecha, montoTotal, meIncluyo, personas }`, con los nombres de a quienes se les cobra.
 - `DELETE /api/finanzas/deudas/{id}`.
 - `PUT /api/finanzas/personas/{id}/pagado` marca que pagó y `DELETE` en la misma ruta lo desmarca.
+- `POST /api/finanzas/personas/{id}/ajustes`: `{ operacion, monto }`, con operación `SUMAR` o `RESTAR`. Devuelve la deuda; en cada persona, `debe` es su parte con los ajustes.
 
 ## Errores
 - No existe o es de otra cuenta → 404, por ejemplo "Fondo no encontrado."
 - Falta el nombre, la cantidad, la fecha o las personas, o un texto pasa de 500 caracteres (límite técnico) → 400 con el motivo.
-- Monto de un movimiento o de una deuda en 0 o negativo → 400. La cantidad de un fondo sí puede ser negativa, por ejemplo una cuenta sobregirada.
+- Restar más de lo que debe la persona, o ajustar a quien ya pagó → 400.
+- Monto de un movimiento, de un ajuste o de una deuda en 0 o negativo → 400. La cantidad de un fondo sí puede ser negativa, por ejemplo una cuenta sobregirada.
 
 ## Casos de prueba
 1. Dados fondos de 1.200.000 en cuenta, 800.000 en ahorro y 2.000.000 en inversiones, más 450.000 de gastos acumulados, cuando se mira Situación actual, entonces el Cálculo actual muestra 3.550.000.
@@ -122,3 +129,5 @@ Todos usan el usuario de la sesión.
 9. Dado un extracto con líneas de fecha o valor ilegibles, cuando se revisa, entonces cada una aparece con su número y el motivo.
 10. Dado un movimiento inválido entre varios, cuando se guarda, entonces no entra ninguno.
 11. Dado un fondo de Ana, cuando Beto intenta importar en él, entonces recibe 404. La cuenta demo recibe 403.
+12. Dada una deuda de 120.000 con tres personas e incluyéndose JuanJo, cuando a una se le restan 10.000 y a otra se le suman 5.000, entonces deben 20.000 y 35.000, falta por cobrar 85.000 y ningún fondo cambia.
+13. Dada una persona que debe 30.000, cuando se le restan 30.000, entonces queda pagada; si se intenta restar 30.001, se rechaza y nada cambia.

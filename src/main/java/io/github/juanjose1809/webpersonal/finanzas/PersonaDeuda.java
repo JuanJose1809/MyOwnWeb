@@ -10,6 +10,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+import java.math.BigDecimal;
+
 @Entity
 @Table(name = "deudas_personas")
 public class PersonaDeuda {
@@ -28,6 +30,10 @@ public class PersonaDeuda {
     @Column(nullable = false)
     private boolean pagado;
 
+    /** Regla 19: lo sumado menos lo restado a su parte del reparto. */
+    @Column(nullable = false, precision = 14, scale = 2)
+    private BigDecimal ajuste = BigDecimal.ZERO;
+
     protected PersonaDeuda() {
     }
 
@@ -38,6 +44,19 @@ public class PersonaDeuda {
 
     public void setPagado(boolean pagado) {
         this.pagado = pagado;
+    }
+
+    void setAjuste(BigDecimal ajuste) {
+        this.ajuste = ajuste;
+    }
+
+    public BigDecimal getAjuste() {
+        return ajuste;
+    }
+
+    /** Su parte del reparto con lo que se le haya sumado o restado. */
+    public BigDecimal getDebe() {
+        return deuda.getPorPersona().add(ajuste);
     }
 
     public Long getId() {

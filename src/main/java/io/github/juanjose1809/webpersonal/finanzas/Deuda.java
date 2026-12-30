@@ -69,9 +69,11 @@ public class Deuda {
         return partes(1);
     }
 
-    /** Regla 15: solo se cobra la parte de los demás, y solo la de quienes no han pagado. */
+    /** Reglas 15 y 19: solo se cobra la parte de los demás, con sus ajustes, y solo a quienes no han pagado. */
     public BigDecimal getPorCobrar() {
-        return partes(personas.stream().filter(persona -> !persona.isPagado()).count());
+        List<PersonaDeuda> sinPagar = personas.stream().filter(persona -> !persona.isPagado()).toList();
+        return sinPagar.stream().map(PersonaDeuda::getAjuste).reduce(partes(sinPagar.size()), BigDecimal::add)
+                .max(BigDecimal.ZERO); // por los centavos que se redondean en cada parte
     }
 
     /** La parte propia, que no se cobra. */

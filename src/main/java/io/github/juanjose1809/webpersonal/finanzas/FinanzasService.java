@@ -103,10 +103,41 @@ public class FinanzasService {
     /** Solo cambia lo que falta por cobrar: no mueve plata a ningún fondo. */
     @Transactional
     public Deuda cambiarPagado(Long personaId, boolean pagado) {
-        Deuda deuda = deudaRepository.findByPersonasIdAndUsuarioId(personaId, usuarioId())
-                .orElseThrow(() -> new RecursoNoEncontradoException("Persona no encontrada."));
-        deuda.getPersonas().stream().filter(persona -> persona.getId().equals(personaId))
-                .forEach(persona -> persona.setPagado(pagado));
+        Deuda deuda = buscarDeudaDe(personaId);
+        persona(deuda, personaId).setPagado(pagado);
+        return deuda;
+    }
+
+    /**
+     * Regla 19. Sumar aumenta lo que debe la persona y restar lo abona. Tampoco
+     * mueve plata a ningún fondo. Si queda debiendo menos de un peso, que la
+     * página no muestra, la deuda está saldada y la persona pasa a pagada.
+     */
+    @Transactional
+    public Deuda ajustarDeuda(Long personaId, Operacion operacion, BigDecimal monto) {
+        Deuda deuda = buscarDeudaDe(personaId);
+        PersonaDeuda persona = persona(deuda, personaId);
+        if (operacion == null) {
+            throw new SolicitudInvalidaException("Elige si sumas o restas.");
+        }
+        BigDecimal valor = mayorQueCero(monto, "El monto");
+        if (persona.isPagado()) {
+            throw new SolicitudInvalidaException("Ya está marcada como pagada. Quita la marca para cambiarla.");
+        }
+        if (operacion == Operacion.SUMAR) {
+            persona.setAjuste(Validar.dinero(persona.getAjuste().add(valor), "La deuda"));
+            return deuda;
+        }
+        BigDecimal queda = persona.getDebe().subtract(valor);
+        if (queda.compareTo(BigDecimal.ONE.negate()) <= 0) {
+            throw new SolicitudInvalidaException("No puedes restar más de lo que debe.");
+        }
+        if (queda.compareTo(BigDecimal.ONE) < 0) {
+            persona.setAjuste(deuda.getPorPersona().negate());
+            persona.setPagado(true);
+        } else {
+            persona.setAjuste(persona.getAjuste().subtract(valor));
+        }
         return deuda;
     }
 
@@ -129,6 +160,16 @@ public class FinanzasService {
             throw new SolicitudInvalidaException(campo + " debe ser mayor que cero.");
         }
         return dinero;
+    }
+
+    private Deuda buscarDeudaDe(Long personaId) {
+        return deudaRepository.findByPersonasIdAndUsuarioId(personaId, usuarioId())
+                .orElseThrow(() -> new RecursoNoEncontradoException("Persona no encontrada."));
+    }
+
+    private static PersonaDeuda persona(Deuda deuda, Long personaId) {
+        return deuda.getPersonas().stream().filter(persona -> persona.getId().equals(personaId))
+                .findFirst().orElseThrow();
     }
 
     private Fondo buscarFondo(Long id) {
