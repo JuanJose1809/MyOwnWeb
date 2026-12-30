@@ -136,7 +136,7 @@ function renderizarCompras() {
 
         const precio = document.createElement('span');
         precio.className = 'item-precio';
-        precio.textContent = `$${item.precio}`;
+        precio.textContent = Pendientes.formatearPrecio(item.precio);
         fila.appendChild(precio);
 
         fila.appendChild(acciones(fila, item));

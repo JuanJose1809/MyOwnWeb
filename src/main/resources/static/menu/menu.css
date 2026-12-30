@@ -108,3 +108,32 @@ body.menu-colapsado .barra-lateral {
 body.menu-colapsado .boton-toggle-menu {
     left: 1rem;
 }
+
+/*
+ * Plegado, el botón queda sobre el título de la página: se oculta hasta que el
+ * cursor llega a esa esquina, o hasta llegar a él con el teclado.
+ */
+@media (hover: hover) {
+    body.menu-colapsado .boton-toggle-menu {
+        opacity: 0;
+        transition: opacity 0.12s ease;
+    }
+
+    body.menu-colapsado .boton-toggle-menu:is(:hover, :focus-visible) {
+        opacity: 1;
+    }
+
+    /* Agranda la zona que lo muestra hasta el borde de la ventana. */
+    body.menu-colapsado .boton-toggle-menu::before {
+        content: "";
+        position: absolute;
+        inset: -1rem -0.5rem -0.5rem -1rem;
+    }
+}
+
+/* Sin cursor el botón sigue a la vista, y el título le deja su espacio. */
+@media (hover: none) {
+    body.menu-colapsado > header {
+        padding-left: 2.25rem;
+    }
+}

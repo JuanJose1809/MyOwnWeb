@@ -37,6 +37,18 @@ const Pendientes = (function () {
         return `${dia}/${mes}/${anio}`;
     }
 
+    /**
+     * Regla 29: coma para los millones y punto para los demás grupos de tres
+     * cifras ($4,000.000 y $320.000). Los centavos solo salen si los hay.
+     */
+    function formatearPrecio(valor) {
+        const [enteros, centavos] = Number(valor).toFixed(2).split('.');
+        const grupos = enteros.replace(/\B(?=(\d{3})+$)/g, '.').split('.');
+        const miles = grupos.splice(-2).join('.');
+        const texto = grupos.length > 0 ? `${grupos.join('.')},${miles}` : miles;
+        return `$${texto}${centavos === '00' ? '' : `,${centavos}`}`;
+    }
+
     /** Trae las dos vistas, porque el historial las muestra juntas. */
     async function recargar() {
         [sinFecha, conFecha] = await Promise.all([Almacen.pedir(RUTA_SIN_FECHA), Almacen.pedir(RUTA_CON_FECHA)]);
@@ -61,7 +73,7 @@ const Pendientes = (function () {
             .filter((item) => item.lista === lista && item.borrado)
             .map((item) => ({
                 grupo,
-                texto: lista === 'COMPRAS' ? `${item.texto} ($${item.precio})` : item.texto,
+                texto: lista === 'COMPRAS' ? `${item.texto} (${formatearPrecio(item.precio)})` : item.texto,
                 mes: item.mesCompletado,
             })));
     }
@@ -328,6 +340,7 @@ const Pendientes = (function () {
         deLista: (lista) => sinFecha.pendientes.filter((item) => item.lista === lista),
         conFecha: () => conFecha,
         botonEditar,
+        formatearPrecio,
         montarHistorial,
         refrescarHistorial: renderizarHistorial,
     };
