@@ -24,6 +24,8 @@ Así se creó el servicio actual. La otra forma es New > Blueprint, que lee `ren
 
 La primera vez, Flyway crea las tablas en la base vacía, y la aplicación agrega los grupos musculares y la cuenta demo.
 
+Para el bot, agrega también `TELEGRAM_TOKEN`, con el token que da @BotFather. Es opcional: sin él, la web funciona igual (ver `docs/specs/telegram.md`).
+
 Estos valores solo se escriben en Render: nunca en el repositorio ni en un chat. Para cambiar uno después: servicio > Environment. Cambiar el código de invitación no afecta las cuentas ya creadas.
 
 ## Qué esperar del plan gratuito

@@ -1,6 +1,6 @@
 # Especificación: WhatsApp
 
-Estado: aprobada por JuanJo el 29 de diciembre de 2026, con el número de prueba de Meta. Programados los cuatro apartados. Falta probarlo con WhatsApp real.
+Estado: aprobada por JuanJo el 29 de diciembre de 2026, con el número de prueba de Meta. Programados los cuatro apartados. En pausa desde el 30 de diciembre: los mensajes llegan, pero Meta restringió la cuenta de prueba y no entrega las respuestas (error 131031). El bot sigue en Telegram, con estas mismas reglas (ver [telegram.md](telegram.md)).
 
 ## Objetivo
 Registrar y consultar gym, pendientes, hábitos y finanzas desde WhatsApp durante el día, respondiendo con números. Lo que se registra por el bot aparece en la web, porque usan la misma base de datos.
@@ -145,7 +145,7 @@ En un fondo de Gastos, el bot pregunta "1. Aumenta la deuda, 2. Abono", para no 
 ## Seguridad
 - El servidor comprueba la firma de cada mensaje (`X-Hub-Signature-256`, HMAC-SHA256 del cuerpo exacto con el secreto de la app) antes de leerlo. Sin firma válida responde 401 y no hace nada.
 - Meta puede repetir un mensaje durante 7 días si no recibe respuesta. Se guarda el id de cada mensaje para no registrarlo dos veces.
-- La ruta del bot no usa el token CSRF, porque no viene de un navegador: la firma lo reemplaza. Es la única excepción.
+- La ruta del bot no usa el token CSRF, porque no viene de un navegador: la firma lo reemplaza. La otra excepción es la de Telegram.
 - El usuario sale del WhatsApp conectado, nunca del texto del mensaje.
 - Claves solo en variables de entorno. Los números no van en el repositorio ni en los registros del servidor.
 - El registro del servidor dice en qué punto se detuvo un mensaje (firma, número del bot, código, envío a Meta), sin teléfonos, textos, códigos ni claves.

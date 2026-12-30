@@ -1,0 +1,4 @@
+/* El azul que el navegador da a los enlaces no se lee sobre el fondo oscuro. */
+main a {
+    color: #93c5fd;
+}

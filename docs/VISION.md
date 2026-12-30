@@ -1,6 +1,6 @@
 # Visión de la página
 
-Página personal para registrar gym, hábitos, pendientes y finanzas. También es el portafolio de JuanJo. Se usa sobre todo en el PC al final del día; durante el día se registra por WhatsApp.
+Página personal para registrar gym, hábitos, pendientes y finanzas. También es el portafolio de JuanJo. Se usa sobre todo en el PC al final del día; durante el día se registra por Telegram.
 
 ## Usuarios
 - Uso principal: una persona. Máximo pensado: unas 5.
@@ -26,13 +26,13 @@ Página personal para registrar gym, hábitos, pendientes y finanzas. También e
 - Al iniciar sesión, cada usuario ve solo sus datos.
 - Base de datos de producción en Neon y aplicación en Render. En desarrollo, PostgreSQL local en Docker.
 
-### 3. WhatsApp
+### 3. Bot de Telegram (antes, WhatsApp)
 - Cubre gym, pendientes, hábitos y finanzas.
 - Bot de menú: se responde con números y el bot pregunta el siguiente dato. Sin IA, para no pagar.
 - Ejemplo: hola → 1. Gym → 2. Pecho → muestra la última vez → 1. Press banca → "135 135 140" → guardado.
 - En gym, todas las series de un ejercicio se envían en un solo mensaje, para gastar menos mensajes.
 - El bot solo responde; no escribe primero.
-- Solo acepta números registrados.
+- Solo acepta personas registradas.
 
 ### 4. Hábitos
 - Basado en el habit tracker de papel de JuanJo.

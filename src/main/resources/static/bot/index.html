@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bot</title>
+    <link rel="stylesheet" href="/base.css">
+    <link rel="stylesheet" href="/menu/menu.css">
+    <link rel="stylesheet" href="/bot/bot.css">
+</head>
+<body>
+<button type="button" id="boton-toggle-menu" class="boton-toggle-menu" aria-label="Plegar o desplegar el menú">☰</button>
+<aside class="barra-lateral">
+    <div class="barra-lateral-logo">JJ</div>
+    <nav class="barra-lateral-nav">
+        <a href="/inicio/index.html" class="item-menu">Inicio</a>
+        <a href="/pendientes/index.html" class="item-menu">Pendientes</a>
+        <a href="/habitos/index.html" class="item-menu">Hábitos</a>
+        <a href="/finanzas/index.html" class="item-menu">Finanzas</a>
+        <a href="/gym/index.html" class="item-menu">Gym</a>
+        <a href="/bot/index.html" class="item-menu activo">Bot</a>
+    </nav>
+    <button type="button" id="boton-logout" class="boton-logout">Cerrar sesión</button>
+</aside>
+
+<header>
+    <h1>Bot</h1>
+</header>
+
+<main>
+    <section data-canal="telegram">
+        <h2>Registrar desde Telegram</h2>
+        <p data-parte="estado" role="status">Cargando...</p>
+        <div data-parte="codigo" hidden>
+            <p><a data-parte="enlace" target="_blank" rel="noopener">Abrir el bot en Telegram</a> y pulsa <strong>Iniciar</strong>.</p>
+            <p>Si usas Telegram en otro equipo, busca <strong data-parte="bot"></strong> y envíale:</p>
+            <p><strong data-parte="mensaje"></strong></p>
+            <p data-parte="vigencia"></p>
+        </div>
+        <button type="button" data-parte="conectar" hidden>Conectar Telegram</button>
+        <button type="button" data-parte="desconectar" hidden>Desconectar</button>
+        <p data-parte="error" class="error" role="alert" hidden></p>
+    </section>
+
+    <details>
+        <summary>WhatsApp (en pausa)</summary>
+        <section data-canal="whatsapp">
+            <h2>Registrar desde WhatsApp</h2>
+            <p>Por ahora Meta no entrega las respuestas del bot. Usa Telegram.</p>
+            <p data-parte="estado" role="status">Cargando...</p>
+            <div data-parte="codigo" hidden>
+                <p>Envía este mensaje al número del bot:</p>
+                <p><strong data-parte="mensaje"></strong></p>
+                <p data-parte="vigencia"></p>
+            </div>
+            <button type="button" data-parte="conectar" hidden>Conectar WhatsApp</button>
+            <button type="button" data-parte="desconectar" hidden>Desconectar</button>
+            <p data-parte="error" class="error" role="alert" hidden></p>
+        </section>
+    </details>
+
+    <p>Lo que escribas al bot pasa por los servidores de Telegram o de Meta. <a href="/privacidad">Privacidad</a></p>
+</main>
+
+<script src="/auth/csrf.js"></script>
+<script src="/menu/menu.js"></script>
+<script src="/bot/bot.js"></script>
+</body>
+</html>

@@ -11,7 +11,7 @@ Página personal para registrar gym, hábitos, pendientes y finanzas. También e
 | Cuentas y login | Funciona |
 | Gym, hábitos, pendientes y finanzas | Funcionan, guardan en PostgreSQL |
 | Inicio | Funciona: lo de hoy en una pantalla |
-| Bot de WhatsApp | Planeado |
+| Bot de Telegram | En prueba. La versión de WhatsApp está en pausa |
 
 ## Tecnología
 Java 21, Spring Boot 4, Spring Security, JPA, Flyway, PostgreSQL 17, Gradle, Docker, y HTML, CSS y JavaScript sin framework.
