@@ -54,8 +54,10 @@ class WebhookController {
             return ResponseEntity.notFound().build();
         }
         if (!modo.equals("subscribe") || !FirmaWhatsapp.iguales(configuracion.verifyToken, token)) {
+            registro.warn("Verificación rechazada: el texto de Meta no coincide con WHATSAPP_VERIFY_TOKEN");
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
+        registro.info("Verificación de la dirección aceptada");
         return ResponseEntity.ok(reto);
     }
 
@@ -71,6 +73,8 @@ class WebhookController {
             return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).build();
         }
         if (!FirmaWhatsapp.esValida(cuerpo, firma, configuracion.appSecret)) {
+            registro.warn("Aviso rechazado: {}", firma == null
+                    ? "llegó sin firma, así que no es de Meta" : "la firma no coincide, revisa WHATSAPP_APP_SECRET");
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
         try {
@@ -102,6 +106,7 @@ class WebhookController {
             for (JsonNode cambio : entrada.path("changes")) {
                 JsonNode valor = cambio.path("value");
                 if (!configuracion.phoneNumberId.equals(texto(valor.path("metadata").path("phone_number_id")))) {
+                    registro.warn("Aviso ignorado: es de otro número, revisa WHATSAPP_PHONE_NUMBER_ID");
                     continue;
                 }
                 for (JsonNode mensaje : valor.path("messages")) {
@@ -109,6 +114,7 @@ class WebhookController {
                 }
             }
         }
+        registro.info("Aviso de Meta aceptado, con {} mensajes por atender", mensajes.size());
         return mensajes;
     }
 

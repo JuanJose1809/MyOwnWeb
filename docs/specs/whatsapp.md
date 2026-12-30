@@ -148,6 +148,7 @@ En un fondo de Gastos, el bot pregunta "1. Aumenta la deuda, 2. Abono", para no 
 - La ruta del bot no usa el token CSRF, porque no viene de un navegador: la firma lo reemplaza. Es la única excepción.
 - El usuario sale del WhatsApp conectado, nunca del texto del mensaje.
 - Claves solo en variables de entorno. Los números no van en el repositorio ni en los registros del servidor.
+- El registro del servidor dice en qué punto se detuvo un mensaje (firma, número del bot, código, envío a Meta), sin teléfonos, textos, códigos ni claves.
 - Lo que se escribe al bot pasa por los servidores de Meta, incluidos los montos de finanzas.
 
 ## Página de privacidad

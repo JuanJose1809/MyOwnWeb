@@ -1,6 +1,8 @@
 package io.github.juanjose1809.webpersonal.whatsapp;
 
 import io.github.juanjose1809.webpersonal.auth.Usuario;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContext;
@@ -32,6 +34,7 @@ import java.util.regex.Pattern;
 @Service
 class BotService {
 
+    private static final Logger registro = LoggerFactory.getLogger(BotService.class);
     static final Duration PAUSA_MAXIMA = Duration.ofMinutes(30);
 
     private static final ZoneId ZONA_COLOMBIA = ZoneId.of("America/Bogota");
@@ -89,9 +92,14 @@ class BotService {
     private Optional<String> conectar(MensajeEntrante mensaje) {
         Matcher orden = CONECTAR.matcher(mensaje.texto() == null ? "" : mensaje.texto().strip());
         if (!orden.matches()) {
+            registro.info("Sin respuesta: el WhatsApp no está conectado y el mensaje no es \"conectar\" con un código");
             return Optional.empty();
         }
-        return conexionService.conectar(mensaje.whatsappId(), orden.group(1), mensaje.enviadoEn()).map(conexion -> {
+        Optional<ConexionWhatsapp> nueva =
+                conexionService.conectar(mensaje.whatsappId(), orden.group(1), mensaje.enviadoEn());
+        registro.info(nueva.isPresent() ? "WhatsApp conectado a una cuenta"
+                : "Sin respuesta: el código no existe, ya se usó o venció");
+        return nueva.map(conexion -> {
             esNuevo(mensaje.id());
             return "Listo, este WhatsApp quedó conectado a la cuenta " + conexion.getUsuario().getNombreUsuario()
                     + ".\n\n" + menu().texto();
