@@ -84,6 +84,18 @@ class PortafolioIntegrationTest {
                 .doesNotContainPattern("\\b3\\d{2}[ .-]?\\d{3}[ .-]?\\d{2}[ .-]?\\d{2}\\b");
     }
 
+    /** Meta la revisa sin iniciar sesión antes de publicar la app de WhatsApp. */
+    @Test
+    void laPaginaDePrivacidadSeVeSinSesion() throws Exception {
+        mockMvc.perform(get("/privacidad"))
+                .andExpect(status().isOk())
+                .andExpect(forwardedUrl("/privacidad/index.html"));
+
+        assertThat(mockMvc.perform(get("/privacidad/index.html")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8))
+                .contains("Política de privacidad", "id=\"borrar\"", "id=\"condiciones\"");
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"/portafolio/portafolio.css", "/auth/login.html", "/auth/registro.html"})
     void losDemasRecursosPublicosRespondenSinSesion(String ruta) throws Exception {

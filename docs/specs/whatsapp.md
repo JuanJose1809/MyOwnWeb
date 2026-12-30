@@ -150,6 +150,9 @@ En un fondo de Gastos, el bot pregunta "1. Aumenta la deuda, 2. Abono", para no 
 - Claves solo en variables de entorno. Los números no van en el repositorio ni en los registros del servidor.
 - Lo que se escribe al bot pasa por los servidores de Meta, incluidos los montos de finanzas.
 
+## Página de privacidad
+Meta pide una política de privacidad para publicar la app, y sin publicarla no entrega los mensajes reales. Está en `/privacidad`, se ve sin sesión e incluye cómo borrar los datos (`#borrar`) y las condiciones de uso (`#condiciones`). Si cambia lo que la web guarda, hay que actualizarla.
+
 ## Datos
 - Conexión de WhatsApp: usuario e identificador de WhatsApp. Se guarda el identificador que Meta envía siempre (`user_id`), porque el teléfono puede no llegar si la persona usa nombre de usuario en WhatsApp. Si cambia de número, ese identificador cambia y hay que conectar de nuevo.
 - Código para conectar: usuario, hash del código y vencimiento.

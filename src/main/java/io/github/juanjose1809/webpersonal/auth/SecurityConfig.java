@@ -74,6 +74,7 @@ public class SecurityConfig {
                         // de la API terminaría convertido en una redirección al login.
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/", "/portafolio", "/portafolio/**").permitAll()
+                        .requestMatchers("/privacidad", "/privacidad/**").permitAll()
                         .requestMatchers("/auth/**", "/api/auth/**").permitAll()
                         .requestMatchers(WEBHOOK_WHATSAPP).permitAll()
                         .anyRequest().authenticated())

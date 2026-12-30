@@ -32,7 +32,7 @@ Que un reclutador vea en `/portafolio`, sin iniciar sesión, quién es JuanJo, q
 - Teclado: enlace para saltar al contenido, foco visible y un orden de tabulación igual al visual. La página no usa JavaScript.
 
 ## Rutas
-- Públicas: `/`, `/portafolio`, `/portafolio/**`, `/auth/**` y `/api/auth/**`.
+- Públicas: `/`, `/portafolio`, `/portafolio/**`, `/privacidad`, `/privacidad/**`, `/auth/**` y `/api/auth/**`.
 - Privadas: todas las demás. Una página sin sesión redirige al login y la API responde 401.
 
 ## Casos de prueba
