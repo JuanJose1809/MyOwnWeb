@@ -81,6 +81,63 @@ class FinanzasTest extends PruebaConCuentas {
     }
 
     @Test
+    void sumarYRestarCambiaLoQueDebeCadaPersonaSinMoverFondos() throws Exception {
+        crearFondo("CUENTA", 100000);
+        JsonNode deuda = crearDeuda(120000, true, "\"Camila\",\"Andrés\",\"Lucía\"");
+
+        ajustar(deuda, 0, "RESTAR", "10000");
+        JsonNode ajustada = ajustar(deuda, 1, "SUMAR", "5000");
+        assertThat(debe(ajustada, 0)).isEqualTo(20000);
+        assertThat(debe(ajustada, 1)).isEqualTo(35000);
+        assertThat(debe(ajustada, 2)).isEqualTo(30000);
+        assertThat(ajustada.get("porCobrar").asDouble()).isEqualTo(85000);
+        assertThat(ajustada.get("miParte").asDouble()).isEqualTo(30000);
+        assertThat(ajustada.get("montoTotal").asDouble()).isEqualTo(120000);
+
+        JsonNode situacion = situacion();
+        assertThat(debe(situacion.get("deudas").get(0), 0)).isEqualTo(20000);
+        assertThat(situacion.get("calculoActual").asDouble()).isEqualTo(100000);
+        assertThat(situacion.get("calculoTotal").asDouble()).isEqualTo(185000);
+
+        // Quien paga sale completo de lo que falta, con su ajuste.
+        bien(ANA, PUT, persona(deuda, 1) + "/pagado", "");
+        assertThat(situacion().get("deudas").get(0).get("porCobrar").asDouble()).isEqualTo(50000);
+    }
+
+    @Test
+    void restarTodoLaDejaPagadaYNoSePuedeRestarDeMas() throws Exception {
+        JsonNode deuda = crearDeuda(30000, false, "\"Camila\"");
+        String ajustes = persona(deuda, 0) + "/ajustes";
+
+        rechaza(ANA, POST, ajustes, ajuste("RESTAR", "30001"), 400, "No puedes restar más de lo que debe.");
+        assertThat(situacion().get("deudas").get(0).get("porCobrar").asDouble()).isEqualTo(30000);
+
+        JsonNode saldada = ajustar(deuda, 0, "RESTAR", "30000");
+        assertThat(saldada.get("personas").get(0).get("pagado").asBoolean()).isTrue();
+        assertThat(saldada.get("porCobrar").asDouble()).isZero();
+        rechaza(ANA, POST, ajustes, ajuste("SUMAR", "1000"), 400,
+                "Ya está marcada como pagada. Quita la marca para cambiarla.");
+
+        bien(ANA, DELETE, persona(deuda, 0) + "/pagado", "");
+        assertThat(ajustar(deuda, 0, "SUMAR", "1000").get("porCobrar").asDouble()).isEqualTo(1000);
+    }
+
+    /** La página muestra pesos enteros: escribir lo que se ve tiene que saldar la deuda. */
+    @Test
+    void losCentavosDelRepartoNoImpidenSaldar() throws Exception {
+        JsonNode haciaAbajo = crearDeuda(100000, false, "\"A\",\"B\",\"C\""); // 33.333,33 cada una
+        JsonNode haciaArriba = crearDeuda(200000, false, "\"A\",\"B\",\"C\""); // 66.666,67 cada una
+
+        JsonNode abajo = ajustar(haciaAbajo, 0, "RESTAR", "33333");
+        JsonNode arriba = ajustar(haciaArriba, 0, "RESTAR", "66667");
+        for (JsonNode saldada : new JsonNode[]{abajo, arriba}) {
+            assertThat(saldada.get("personas").get(0).get("pagado").asBoolean()).isTrue();
+            assertThat(debe(saldada, 0)).isZero();
+        }
+        assertThat(arriba.get("porCobrar").asDouble()).isEqualTo(133333.33);
+    }
+
+    @Test
     void siNoMeIncluyoSeCobraTodoSinPerderCentavos() throws Exception {
         JsonNode deuda = crearDeuda(100, false, "\"Camila\",\"Andrés\",\"Lucía\"");
 
@@ -126,6 +183,12 @@ class FinanzasTest extends PruebaConCuentas {
         rechaza(ANA, POST, deudas, "{\"fecha\":\"2026-12-01\",\"montoTotal\":0,\"meIncluyo\":false,"
                         + "\"personas\":[\"A\"]}", 400,
                 "La cantidad debe ser mayor que cero.");
+
+        String ajustes = persona(crearDeuda(100, false, "\"A\""), 0) + "/ajustes";
+        rechaza(ANA, POST, ajustes, "{\"monto\":1}", 400, "Elige si sumas o restas.");
+        rechaza(ANA, POST, ajustes, "{\"operacion\":\"SUMAR\"}", 400, "El monto no puede quedar en blanco.");
+        rechaza(ANA, POST, ajustes, ajuste("SUMAR", "0"), 400, "El monto debe ser mayor que cero.");
+        rechaza(ANA, POST, ajustes, ajuste("RESTAR", "-5"), 400, "El monto debe ser mayor que cero.");
     }
 
     @Test
@@ -146,6 +209,8 @@ class FinanzasTest extends PruebaConCuentas {
         rechaza(BETO, DELETE, RUTA + "/deudas/" + deuda.get("id").asLong(), "", 404, "Deuda no encontrada.");
         rechaza(BETO, PUT, persona, "", 404, "Persona no encontrada.");
         rechaza(BETO, DELETE, persona, "", 404, "Persona no encontrada.");
+
+        rechaza(BETO, POST, persona(deuda, 0) + "/ajustes", ajuste("RESTAR", "10"), 404, "Persona no encontrada.");
 
         assertThat(situacion().get("calculoTotal").asDouble()).isEqualTo(1150);
     }
@@ -187,6 +252,22 @@ class FinanzasTest extends PruebaConCuentas {
     private static String movimiento(String fecha, long monto, String direccion) {
         return "{\"fecha\":\"" + fecha + "\",\"concepto\":\"Algo\",\"monto\":" + monto + ",\"direccion\":\""
                 + direccion + "\"}";
+    }
+
+    private JsonNode ajustar(JsonNode deuda, int posicion, String operacion, String monto) throws Exception {
+        return bien(ANA, POST, persona(deuda, posicion) + "/ajustes", ajuste(operacion, monto));
+    }
+
+    private static String ajuste(String operacion, String monto) {
+        return "{\"operacion\":\"" + operacion + "\",\"monto\":" + monto + "}";
+    }
+
+    private static String persona(JsonNode deuda, int posicion) {
+        return RUTA + "/personas/" + deuda.get("personas").get(posicion).get("id").asLong();
+    }
+
+    private static double debe(JsonNode deuda, int posicion) {
+        return deuda.get("personas").get(posicion).get("debe").asDouble();
     }
 
     private JsonNode crearDeuda(long monto, boolean meIncluyo, String personas) throws Exception {

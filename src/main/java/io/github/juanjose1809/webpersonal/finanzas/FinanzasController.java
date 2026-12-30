@@ -37,7 +37,7 @@ public class FinanzasController {
         }
     }
 
-    public record PersonaResponse(Long id, String nombre, boolean pagado) {
+    public record PersonaResponse(Long id, String nombre, boolean pagado, BigDecimal debe) {
     }
 
     public record DeudaResponse(Long id, LocalDate fecha, BigDecimal montoTotal, boolean meIncluyo,
@@ -48,7 +48,8 @@ public class FinanzasController {
             return new DeudaResponse(deuda.getId(), deuda.getFecha(), deuda.getMontoTotal(), deuda.isMeIncluyo(),
                     deuda.getParticipantes(), deuda.getPorPersona(), deuda.getPorCobrar(), deuda.getMiParte(),
                     deuda.getPersonas().stream()
-                            .map(p -> new PersonaResponse(p.getId(), p.getNombre(), p.isPagado())).toList());
+                            .map(p -> new PersonaResponse(p.getId(), p.getNombre(), p.isPagado(), p.getDebe()))
+                            .toList());
         }
     }
 
@@ -63,6 +64,9 @@ public class FinanzasController {
     }
 
     public record DeudaRequest(LocalDate fecha, BigDecimal montoTotal, boolean meIncluyo, List<String> personas) {
+    }
+
+    public record AjusteRequest(Operacion operacion, BigDecimal monto) {
     }
 
     private final FinanzasService finanzasService;
@@ -126,5 +130,10 @@ public class FinanzasController {
     @DeleteMapping("/personas/{id}/pagado")
     public DeudaResponse quitarPagado(@PathVariable Long id) {
         return DeudaResponse.de(finanzasService.cambiarPagado(id, false));
+    }
+
+    @PostMapping("/personas/{id}/ajustes")
+    public DeudaResponse ajustar(@PathVariable Long id, @RequestBody AjusteRequest solicitud) {
+        return DeudaResponse.de(finanzasService.ajustarDeuda(id, solicitud.operacion(), solicitud.monto()));
     }
 }

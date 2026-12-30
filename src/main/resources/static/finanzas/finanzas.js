@@ -9,6 +9,11 @@ const TIPOS = {
     INVERSIONES: 'Inversiones',
 };
 
+const AJUSTES = {
+    SUMAR: { boton: '+ Sumar', titulo: 'Sumar a la deuda de', etiqueta: 'Cuánto más te debe', guardar: 'Sumar' },
+    RESTAR: { boton: '− Restar', titulo: 'Restar a la deuda de', etiqueta: 'Cuánto te abonó', guardar: 'Restar' },
+};
+
 const NOMBRES_MES = [
     'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
     'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
@@ -84,7 +89,7 @@ function abrirModal(idModal) {
 
 function cerrarModales() {
     el('fondo-modal').hidden = true;
-    ['modal-fondo', 'modal-movimiento', 'modal-deuda', 'modal-importar'].forEach((id) => {
+    ['modal-fondo', 'modal-movimiento', 'modal-deuda', 'modal-ajuste', 'modal-importar'].forEach((id) => {
         el(id).hidden = true;
     });
 }
@@ -158,6 +163,17 @@ function renderizarSituacion() {
     renderizarDeudas();
 }
 
+function botonAjuste(persona, operacion) {
+    const { boton: texto, titulo } = AJUSTES[operacion];
+    const boton = document.createElement('button');
+    boton.type = 'button';
+    boton.className = 'boton-ajuste';
+    boton.textContent = texto;
+    boton.setAttribute('aria-label', `${titulo} ${persona.nombre}`);
+    boton.addEventListener('click', () => abrirModalAjuste(persona, operacion));
+    return boton;
+}
+
 function renderizarDeudas() {
     const contenedor = el('lista-deudas');
     contenedor.innerHTML = '';
@@ -217,8 +233,12 @@ function renderizarDeudas() {
         personas.className = 'deuda-personas';
 
         deuda.personas.forEach((persona) => {
-            const fila = document.createElement('label');
+            const fila = document.createElement('div');
             fila.className = persona.pagado ? 'persona pagado' : 'persona';
+
+            const marca = document.createElement('label');
+            marca.className = 'persona-marca';
+            fila.appendChild(marca);
 
             const check = document.createElement('input');
             check.type = 'checkbox';
@@ -226,16 +246,28 @@ function renderizarDeudas() {
             check.addEventListener('change', () => {
                 cambiar(check.checked ? 'PUT' : 'DELETE', `/personas/${persona.id}/pagado`);
             });
-            fila.appendChild(check);
+            marca.appendChild(check);
 
             const nombre = document.createElement('span');
             nombre.className = 'persona-nombre';
             nombre.textContent = persona.nombre;
-            fila.appendChild(nombre);
+            marca.appendChild(nombre);
+
+            if (!persona.pagado) {
+                fila.appendChild(botonAjuste(persona, 'SUMAR'));
+                fila.appendChild(botonAjuste(persona, 'RESTAR'));
+            }
+
+            if (persona.debe !== deuda.porPersona) {
+                const inicial = document.createElement('span');
+                inicial.className = 'persona-inicial';
+                inicial.textContent = `inicial ${plata(deuda.porPersona)}`;
+                fila.appendChild(inicial);
+            }
 
             const valor = document.createElement('span');
             valor.className = 'persona-monto';
-            valor.textContent = plata(deuda.porPersona);
+            valor.textContent = plata(persona.debe);
             fila.appendChild(valor);
 
             personas.appendChild(fila);
@@ -401,6 +433,7 @@ function renderizarFondos() {
 let tipoEnCreacion = null;
 let fondoDelMovimiento = null;
 let personasNuevaDeuda = [];
+let ajusteEnCurso = null;
 
 function abrirModalFondo(tipo) {
     tipoEnCreacion = tipo;
@@ -423,6 +456,19 @@ function abrirModalMovimiento(fondo) {
     el('error-movimiento').hidden = true;
     abrirModal('modal-movimiento');
     el('movimiento-concepto').focus();
+}
+
+function abrirModalAjuste(persona, operacion) {
+    const textos = AJUSTES[operacion];
+    ajusteEnCurso = { persona, operacion };
+    el('titulo-modal-ajuste').textContent = `${textos.titulo} ${persona.nombre}`;
+    el('ajuste-debe').textContent = `Hoy te debe ${plata(persona.debe)}.`;
+    el('etiqueta-ajuste').textContent = textos.etiqueta;
+    el('guardar-ajuste').textContent = textos.guardar;
+    el('ajuste-monto').value = '';
+    el('error-ajuste').hidden = true;
+    abrirModal('modal-ajuste');
+    el('ajuste-monto').focus();
 }
 
 function renderizarPersonasNuevas() {
@@ -508,6 +554,18 @@ el('form-movimiento').addEventListener('submit', async (evento) => {
     await guardarVentana(el('form-movimiento'), `/fondos/${fondoDelMovimiento.id}/movimientos`, {
         fecha, concepto, monto, direccion: el('movimiento-direccion').value,
     });
+});
+
+el('form-ajuste').addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    const { persona, operacion } = ajusteEnCurso;
+    const monto = Number(el('ajuste-monto').value);
+    if (!(monto > 0)) {
+        el('error-ajuste').textContent = 'Escribe un monto mayor a cero.';
+        el('error-ajuste').hidden = false;
+        return;
+    }
+    await guardarVentana(el('form-ajuste'), `/personas/${persona.id}/ajustes`, { operacion, monto });
 });
 
 el('form-deuda').addEventListener('submit', async (evento) => {
