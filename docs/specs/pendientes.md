@@ -45,6 +45,8 @@ Relaciones: cada pendiente pertenece a una lista y a un mes. Los pendientes con 
 26. Hay botones para moverse a los meses siguientes y anteriores.
 27. Un pendiente ya creado se puede modificar con un botón (de `VISION.md`): el texto en todos, el precio en Compras y Deudas, y el concepto y la urgencia en los que llevan fecha. Modificarlo no cambia si está tachado.
 28. Los de Estudio llevan un porcentaje de avance, y se tacha ese mismo porcentaje del título.
+29. Los precios de Compras y Deudas llevan coma para los millones y punto para los miles: $4,000.000 y $320.000.
+30. Con el menú plegado, su botón (☰) se oculta y solo aparece con el cursor encima, para no tapar el título. Vale en todas las páginas. En pantallas táctiles queda a la vista.
 
 ## Propuesto por Claude, falta tu aprobación
 - El paso de mes de la regla 15 se aplica **solo a los pendientes sin fecha**. A uno con fecha no se le cambia la fecha que tú pusiste.

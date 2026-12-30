@@ -36,4 +36,7 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 	environment 'DB_URL', System.getenv('DB_URL_TEST') ?: 'jdbc:postgresql://localhost:5433/web_personal_test'
+	// Cada configuración distinta abre su propio grupo de conexiones; con 10 por grupo
+	// se pasaba de las 100 que permite PostgreSQL y fallaba MigracionesTest.
+	environment 'SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE', '5'
 }
