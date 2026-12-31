@@ -155,7 +155,7 @@
 
 <div class="modal" id="modal-deuda" role="dialog" aria-modal="true" hidden>
     <div class="modal-header">
-        <h2>Nueva deuda a cobrar</h2>
+        <h2 id="titulo-modal-deuda"></h2>
         <button type="button" class="boton-cerrar-modal" data-cerrar aria-label="Cerrar">✕</button>
     </div>
     <form id="form-deuda">
@@ -164,16 +164,21 @@
             <input type="date" id="deuda-fecha" required>
         </label>
         <label class="campo">
+            Fecha estimada de pago (opcional)
+            <input type="date" id="deuda-fecha-pago">
+        </label>
+        <label class="campo">
             Cantidad total
             <input type="number" id="deuda-monto" min="0" step="0.01" required>
         </label>
         <div class="campo">
             Personas a cobrar
-            <div class="fila-agregar-persona">
+            <div class="fila-agregar-persona" id="fila-agregar-persona">
                 <input type="text" id="deuda-persona" placeholder="Nombre">
                 <button type="button" class="boton-accion" id="agregar-persona">+</button>
             </div>
             <ul class="lista-personas" id="lista-personas-nueva"></ul>
+            <div class="nombres-deuda" id="nombres-deuda"></div>
         </div>
         <label class="campo campo-check">
             <input type="checkbox" id="deuda-me-incluyo">
@@ -182,7 +187,7 @@
         <p class="modal-error" id="error-deuda" hidden></p>
         <div class="modal-acciones">
             <button type="button" class="boton-accion" data-cerrar>Cancelar</button>
-            <button type="submit">Crear</button>
+            <button type="submit" id="guardar-deuda"></button>
         </div>
     </form>
 </div>
@@ -195,8 +200,20 @@
     <form id="form-ajuste">
         <p class="ajuste-debe" id="ajuste-debe"></p>
         <label class="campo">
+            Concepto (opcional)
+            <input type="text" id="ajuste-concepto" maxlength="500">
+        </label>
+        <label class="campo">
+            Fecha
+            <input type="date" id="ajuste-fecha" required>
+        </label>
+        <label class="campo">
             <span id="etiqueta-ajuste"></span>
             <input type="number" id="ajuste-monto" min="0" step="0.01" required>
+        </label>
+        <label class="campo" id="campo-ajuste-fecha-pago">
+            Fecha estimada de pago de la deuda (opcional)
+            <input type="date" id="ajuste-fecha-pago">
         </label>
         <p class="modal-error" id="error-ajuste" role="alert" hidden></p>
         <div class="modal-acciones">

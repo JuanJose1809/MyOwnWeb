@@ -9,8 +9,9 @@ Que JuanJo arme a mano su vida financiera: dónde está repartido el dinero, cu�
 ## Datos
 - Fondo: tipo, nombre, cantidad con la que se creó y sus movimientos. Hay cuatro tipos: Cuenta, Ahorro, Gastos e Inversiones.
 - Movimiento: fecha, concepto, monto y si el dinero entra o sale.
-- Deuda a cobrar: fecha, cantidad total, si JuanJo se incluye en el reparto, y las personas a las que se les cobra.
-- Persona de una deuda: nombre, si ya pagó y su ajuste: lo que se le ha sumado menos lo que se le ha restado.
+- Deuda a cobrar: fecha, fecha estimada de pago, cantidad total, si JuanJo se incluye en el reparto, y las personas a las que se les cobra.
+- Persona de una deuda: nombre, si ya pagó y sus aumentos y abonos.
+- Aumento o abono: fecha, concepto y monto.
 
 Relaciones: un Fondo tiene muchos Movimientos. Una Deuda tiene muchas Personas. El saldo de un fondo sale de la cantidad inicial más lo que entró menos lo que salió.
 
@@ -34,6 +35,9 @@ Relaciones: un Fondo tiene muchos Movimientos. Una Deuda tiene muchas Personas. 
 17. Un botón oculta los montos, para mostrar la pantalla sin revelar el dinero, y los vuelve a mostrar.
 18. Se pueden importar los movimientos desde un extracto del banco, revisándolos antes de guardarlos. Ver "Importar extractos".
 19. A una deuda se le puede sumar o restar (también está en `docs/VISION.md`).
+20. Cada aumento o abono lleva un concepto y queda guardado.
+21. Una deuda puede llevar la fecha estimada de pago.
+22. Las deudas, los aumentos y los abonos se pueden editar.
 
 ## Propuesto por Claude, falta tu aprobación
 - Cálculo actual = Cuenta + Ahorro + Inversiones − Gastos acumulados. Las deudas por cobrar quedan fuera.
@@ -45,7 +49,13 @@ Relaciones: un Fondo tiene muchos Movimientos. Una Deuda tiene muchas Personas. 
 - Sumar y restar se hace por persona: sumar es que debe más y restar es que abonó una parte. Cambia lo que falta por cobrar y el Cálculo total, y **no** mueve plata a ningún fondo. La cantidad total de la deuda y la parte del reparto quedan como se crearon; si la persona ya no debe esa parte, se muestra al lado como "inicial".
 - No se puede restar más de lo que la persona debe. Si al restar queda en cero (o en menos de un peso, que la página no muestra), se marca como pagada.
 - A quien ya pagó no se le suma ni se le resta; primero se le quita la marca.
-- Solo se guarda el resultado, no la lista de abonos con su fecha.
+- El concepto es opcional: sin él se llama "Aumento" o "Abono". La fecha del movimiento empieza en hoy y se puede cambiar.
+- La fecha estimada de pago es una por deuda, no por persona. Es opcional, solo informa y también se puede cambiar al sumar o restar.
+- De un aumento o abono se editan la fecha, el concepto y el monto, y se puede eliminar. No se cambia de aumento a abono.
+- De una deuda se editan las dos fechas, la cantidad total, los nombres y si JuanJo se incluye. No se agregan ni se quitan personas. Cambiar la cantidad cambia la parte de cada uno; sus aumentos y abonos quedan igual.
+- Ningún cambio puede dejar a alguien debiendo menos de cero. Si quien estaba saldado vuelve a deber, se le quita la marca de pagado; si la marca se puso a mano, se queda.
+- Lo sumado y restado antes de guardar cada movimiento quedó como uno solo, "Ajuste anterior", con la fecha de la actualización.
+- Con los montos ocultos, la ventana de editar sí muestra la cantidad que se va a cambiar.
 - La parte propia de una deuda compartida **no** se resta de ningún fondo de gastos: solo se muestra como información.
 - Situación actual incluye un resumen por tipo, con cada fondo y su total.
 - Los fondos y las deudas se pueden eliminar; la X aparece al pasar el cursor por encima.
@@ -106,10 +116,12 @@ Todos usan el usuario de la sesión.
 - `POST /api/finanzas/importacion/columnas`: `{ contenido }`, el texto del CSV. Devuelve sus columnas con un ejemplo. No guarda nada.
 - `POST /api/finanzas/fondos/{id}/importacion/revision`: `{ contenido, columnas: { fecha, concepto, valor, positivoEntra } }`, con la posición de cada columna desde 0. Devuelve los movimientos con su estado y las líneas que no se leyeron. No guarda nada.
 - `POST /api/finanzas/fondos/{id}/importacion`: `{ movimientos, saldoBanco }`. Guarda los movimientos y ajusta la cantidad inicial.
-- `POST /api/finanzas/deudas`: `{ fecha, montoTotal, meIncluyo, personas }`, con los nombres de a quienes se les cobra.
+- `POST /api/finanzas/deudas`: `{ fecha, montoTotal, meIncluyo, fechaPago, personas }`, con los nombres de a quienes se les cobra.
+- `PUT /api/finanzas/deudas/{id}`: `{ fecha, montoTotal, meIncluyo, fechaPago, personas: [{ id, nombre }] }`.
 - `DELETE /api/finanzas/deudas/{id}`.
 - `PUT /api/finanzas/personas/{id}/pagado` marca que pagó y `DELETE` en la misma ruta lo desmarca.
-- `POST /api/finanzas/personas/{id}/ajustes`: `{ operacion, monto }`, con operación `SUMAR` o `RESTAR`. Devuelve la deuda; en cada persona, `debe` es su parte con los ajustes.
+- `POST /api/finanzas/personas/{id}/ajustes`: `{ operacion, monto, fecha, concepto, fechaPago }`, con operación `SUMAR` o `RESTAR`. `fechaPago` queda en la deuda, y `null` la quita. Devuelve la deuda; en cada persona, `debe` es su parte con los ajustes.
+- `PUT /api/finanzas/ajustes/{id}`: `{ monto, fecha, concepto }`, y `DELETE` en la misma ruta lo elimina. Los dos devuelven la deuda.
 
 ## Errores
 - No existe o es de otra cuenta → 404, por ejemplo "Fondo no encontrado."
@@ -131,3 +143,7 @@ Todos usan el usuario de la sesión.
 11. Dado un fondo de Ana, cuando Beto intenta importar en él, entonces recibe 404. La cuenta demo recibe 403.
 12. Dada una deuda de 120.000 con tres personas e incluyéndose JuanJo, cuando a una se le restan 10.000 y a otra se le suman 5.000, entonces deben 20.000 y 35.000, falta por cobrar 85.000 y ningún fondo cambia.
 13. Dada una persona que debe 30.000, cuando se le restan 30.000, entonces queda pagada; si se intenta restar 30.001, se rechaza y nada cambia.
+14. Dada una persona que debe 30.000, cuando se le suma 20.000 con concepto "Mercado" y se le restan 10.000, entonces los dos quedan en la lista; al editar el abono a 15.000 debe 35.000, y al eliminarlo debe 50.000.
+15. Dada una persona saldada con un abono, cuando el abono se edita a un monto menor o se elimina, entonces vuelve a deber y deja de estar pagada.
+16. Dada una deuda, cuando se editan sus fechas, su cantidad y un nombre, entonces se recalcula lo que falta por cobrar; si la cantidad dejara a alguien debiendo menos de cero, se rechaza y nada cambia.
+17. Dada una deuda con un total ya sumado o restado antes de la V17, cuando se actualiza la base, entonces cada persona debe lo mismo.

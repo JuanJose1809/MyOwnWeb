@@ -9,7 +9,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Reglas de docs/specs/finanzas.md. */
 @Service
@@ -89,15 +91,17 @@ public class FinanzasService {
 
     /** Reglas 11, 14 y 15. personas son los nombres de a quienes se les cobra, sin el usuario. */
     @Transactional
-    public Deuda crearDeuda(LocalDate fecha, BigDecimal montoTotal, boolean meIncluyo, List<String> personas) {
+    public Deuda crearDeuda(LocalDate fecha, BigDecimal montoTotal, boolean meIncluyo, LocalDate fechaPago,
+                            List<String> personas) {
         LocalDate fechaValida = validarFecha(fecha);
         BigDecimal monto = mayorQueCero(montoTotal, "La cantidad");
         if (personas == null || personas.isEmpty()) {
             throw new SolicitudInvalidaException("Agrega al menos una persona a cobrar.");
         }
         List<String> nombres = personas.stream().map(nombre -> Validar.texto(nombre, "El nombre")).toList();
-        return deudaRepository.save(
-                new Deuda(usuarioActualProvider.obtener(), fechaValida, monto, meIncluyo, nombres));
+        Deuda deuda = new Deuda(usuarioActualProvider.obtener(), fechaValida, monto, meIncluyo, nombres);
+        deuda.setFechaPago(validarFechaPago(fechaPago));
+        return deudaRepository.save(deuda);
     }
 
     /** Solo cambia lo que falta por cobrar: no mueve plata a ningún fondo. */
@@ -108,43 +112,125 @@ public class FinanzasService {
         return deuda;
     }
 
+    /** Un aumento o un abono, como lo escribe el usuario. Sin concepto se llama "Aumento" o "Abono". */
+    public record DatosAjuste(LocalDate fecha, String concepto, BigDecimal monto) {
+    }
+
     /**
-     * Regla 19. Sumar aumenta lo que debe la persona y restar lo abona. Tampoco
-     * mueve plata a ningún fondo. Si queda debiendo menos de un peso, que la
-     * página no muestra, la deuda está saldada y la persona pasa a pagada.
+     * Reglas 19 y 20. Sumar aumenta lo que debe la persona y restar lo abona.
+     * Tampoco mueve plata a ningún fondo. fechaPago queda en la deuda; null la quita.
      */
     @Transactional
-    public Deuda ajustarDeuda(Long personaId, Operacion operacion, BigDecimal monto) {
+    public Deuda ajustarDeuda(Long personaId, Operacion operacion, DatosAjuste datos, LocalDate fechaPago) {
         Deuda deuda = buscarDeudaDe(personaId);
         PersonaDeuda persona = persona(deuda, personaId);
         if (operacion == null) {
             throw new SolicitudInvalidaException("Elige si sumas o restas.");
         }
-        BigDecimal valor = mayorQueCero(monto, "El monto");
         if (persona.isPagado()) {
             throw new SolicitudInvalidaException("Ya está marcada como pagada. Quita la marca para cambiarla.");
         }
-        if (operacion == Operacion.SUMAR) {
-            persona.setAjuste(Validar.dinero(persona.getAjuste().add(valor), "La deuda"));
-            return deuda;
-        }
-        BigDecimal queda = persona.getDebe().subtract(valor);
-        if (queda.compareTo(BigDecimal.ONE.negate()) <= 0) {
-            throw new SolicitudInvalidaException("No puedes restar más de lo que debe.");
-        }
-        if (queda.compareTo(BigDecimal.ONE) < 0) {
-            persona.setAjuste(deuda.getPorPersona().negate());
-            persona.setPagado(true);
-        } else {
-            persona.setAjuste(persona.getAjuste().subtract(valor));
-        }
+        BigDecimal antes = persona.getDebe();
+        AjusteDeuda ajuste = new AjusteDeuda(persona, operacion);
+        escribir(ajuste, datos);
+        persona.getAjustes().add(ajuste);
+        revisarLoQueDebe(persona, antes, ajuste);
+        deuda.setFechaPago(validarFechaPago(fechaPago));
+        deudaRepository.flush(); // para que ya tenga id
+        return deuda;
+    }
+
+    /** Regla 22. No cambia si era un aumento o un abono: para eso se elimina y se hace otro. */
+    @Transactional
+    public Deuda editarAjuste(Long ajusteId, DatosAjuste datos) {
+        Deuda deuda = buscarDeudaDelAjuste(ajusteId);
+        PersonaDeuda persona = personaDelAjuste(deuda, ajusteId);
+        BigDecimal antes = persona.getDebe();
+        AjusteDeuda ajuste = persona.getAjustes().stream().filter(uno -> uno.getId().equals(ajusteId))
+                .findFirst().orElseThrow();
+        escribir(ajuste, datos);
+        revisarLoQueDebe(persona, antes, ajuste);
         return deuda;
     }
 
     @Transactional
+    public Deuda eliminarAjuste(Long ajusteId) {
+        Deuda deuda = buscarDeudaDelAjuste(ajusteId);
+        PersonaDeuda persona = personaDelAjuste(deuda, ajusteId);
+        BigDecimal antes = persona.getDebe();
+        persona.getAjustes().removeIf(ajuste -> ajuste.getId().equals(ajusteId));
+        revisarLoQueDebe(persona, antes, null);
+        return deuda;
+    }
+
+    /** Regla 22. nombres trae el nombre de cada persona por su id; las que falten no cambian. */
+    @Transactional
+    public Deuda editarDeuda(Long id, LocalDate fecha, BigDecimal montoTotal, boolean meIncluyo,
+                             LocalDate fechaPago, Map<Long, String> nombres) {
+        Deuda deuda = buscarDeuda(id);
+        Map<PersonaDeuda, BigDecimal> antes = new LinkedHashMap<>();
+        deuda.getPersonas().forEach(persona -> antes.put(persona, persona.getDebe()));
+        deuda.cambiar(validarFecha(fecha), mayorQueCero(montoTotal, "La cantidad"), meIncluyo);
+        deuda.setFechaPago(validarFechaPago(fechaPago));
+        antes.forEach((persona, debia) -> {
+            if (nombres.containsKey(persona.getId())) {
+                persona.setNombre(Validar.texto(nombres.get(persona.getId()), "El nombre"));
+            }
+            revisarLoQueDebe(persona, debia, null);
+        });
+        return deuda;
+    }
+
+    private static void escribir(AjusteDeuda ajuste, DatosAjuste datos) {
+        String concepto = datos.concepto() == null || datos.concepto().isBlank()
+                ? (ajuste.getOperacion() == Operacion.SUMAR ? "Aumento" : "Abono")
+                : Validar.texto(datos.concepto(), "El concepto");
+        ajuste.cambiar(validarFecha(datos.fecha()), concepto, mayorQueCero(datos.monto(), "El monto"));
+    }
+
+    /**
+     * Después de un cambio: nadie puede quedar debiendo menos de cero. Quien debe
+     * menos de un peso, que la página no muestra, está saldado y pasa a pagado, y
+     * esos centavos se cuadran en el ajuste que se acaba de escribir. Quien
+     * estaba saldado y vuelve a deber deja de estar pagado.
+     */
+    private static void revisarLoQueDebe(PersonaDeuda persona, BigDecimal antes, AjusteDeuda escrito) {
+        BigDecimal ahora = persona.getDebe();
+        if (ahora.compareTo(antes) == 0) {
+            return;
+        }
+        if (ahora.compareTo(BigDecimal.ONE.negate()) <= 0) {
+            throw new SolicitudInvalidaException(escrito != null && escrito.getOperacion() == Operacion.RESTAR
+                    ? "No puedes restar más de lo que debe."
+                    : "Con ese cambio, " + persona.getNombre() + " quedaría debiendo menos de cero.");
+        }
+        Validar.dinero(ahora, "La deuda");
+        if (saldado(ahora)) {
+            persona.setPagado(true);
+            if (escrito != null) {
+                BigDecimal exacto = escrito.getMonto().subtract(
+                        escrito.getOperacion() == Operacion.SUMAR ? ahora : ahora.negate());
+                if (exacto.signum() > 0) {
+                    escrito.cambiar(escrito.getFecha(), escrito.getConcepto(), exacto);
+                }
+            }
+        } else if (saldado(antes)) {
+            persona.setPagado(false);
+        }
+    }
+
+    private static boolean saldado(BigDecimal debe) {
+        return debe.abs().compareTo(BigDecimal.ONE) < 0;
+    }
+
+    @Transactional
     public void eliminarDeuda(Long id) {
-        deudaRepository.delete(deudaRepository.findByIdAndUsuarioId(id, usuarioId())
-                .orElseThrow(() -> new RecursoNoEncontradoException("Deuda no encontrada.")));
+        deudaRepository.delete(buscarDeuda(id));
+    }
+
+    /** Regla 21: la fecha estimada de pago puede faltar. */
+    private static LocalDate validarFechaPago(LocalDate fecha) {
+        return fecha == null ? null : validarFecha(fecha);
     }
 
     private static LocalDate validarFecha(LocalDate fecha) {
@@ -160,6 +246,22 @@ public class FinanzasService {
             throw new SolicitudInvalidaException(campo + " debe ser mayor que cero.");
         }
         return dinero;
+    }
+
+    private Deuda buscarDeuda(Long id) {
+        return deudaRepository.findByIdAndUsuarioId(id, usuarioId())
+                .orElseThrow(() -> new RecursoNoEncontradoException("Deuda no encontrada."));
+    }
+
+    private Deuda buscarDeudaDelAjuste(Long ajusteId) {
+        return deudaRepository.findByPersonasAjustesIdAndUsuarioId(ajusteId, usuarioId())
+                .orElseThrow(() -> new RecursoNoEncontradoException("Movimiento no encontrado."));
+    }
+
+    private static PersonaDeuda personaDelAjuste(Deuda deuda, Long ajusteId) {
+        return deuda.getPersonas().stream()
+                .filter(persona -> persona.getAjustes().stream().anyMatch(ajuste -> ajuste.getId().equals(ajusteId)))
+                .findFirst().orElseThrow();
     }
 
     private Deuda buscarDeudaDe(Long personaId) {

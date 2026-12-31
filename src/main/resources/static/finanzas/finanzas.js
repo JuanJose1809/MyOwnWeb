@@ -5,8 +5,14 @@ const RUTA = '/api/finanzas';
 const { TIPOS, plata } = Finanzas;
 
 const AJUSTES = {
-    SUMAR: { boton: '+ Sumar', titulo: 'Sumar a la deuda de', etiqueta: 'Cuánto más te debe', guardar: 'Sumar' },
-    RESTAR: { boton: '− Restar', titulo: 'Restar a la deuda de', etiqueta: 'Cuánto te abonó', guardar: 'Restar' },
+    SUMAR: {
+        boton: '+ Sumar', titulo: 'Sumar a la deuda de', etiqueta: 'Cuánto más te debe', guardar: 'Sumar',
+        nombre: 'Aumento', editar: 'Editar aumento de', signo: '+',
+    },
+    RESTAR: {
+        boton: '− Restar', titulo: 'Restar a la deuda de', etiqueta: 'Cuánto te abonó', guardar: 'Restar',
+        nombre: 'Abono', editar: 'Editar abono de', signo: '−',
+    },
 };
 
 const NOMBRES_MES = [
@@ -45,10 +51,10 @@ function cambiar(metodo, ruta, cuerpo) {
  * Guarda lo de una ventana emergente y la cierra. Si falla la deja abierta, con
  * lo escrito, y mientras espera no deja enviarlo dos veces.
  */
-async function guardarVentana(formulario, ruta, cuerpo) {
+async function guardarVentana(formulario, ruta, cuerpo, metodo = 'POST') {
     const boton = formulario.querySelector('[type="submit"]');
     boton.disabled = true;
-    const guardado = await cambiar('POST', ruta, cuerpo);
+    const guardado = await cambiar(metodo, ruta, cuerpo);
     boton.disabled = false;
     if (guardado || Almacen.esDemo()) {
         cerrarModales();
@@ -95,15 +101,59 @@ function renderizarSituacion() {
     renderizarDeudas();
 }
 
-function botonAjuste(persona, operacion) {
+function botonAjuste(deuda, persona, operacion) {
     const { boton: texto, titulo } = AJUSTES[operacion];
     const boton = document.createElement('button');
     boton.type = 'button';
     boton.className = 'boton-ajuste';
     boton.textContent = texto;
     boton.setAttribute('aria-label', `${titulo} ${persona.nombre}`);
-    boton.addEventListener('click', () => abrirModalAjuste(persona, operacion));
+    boton.addEventListener('click', () => abrirModalAjuste(deuda, persona, operacion));
     return boton;
+}
+
+/** Los aumentos y abonos de una persona, cada uno con su botón de editar y de eliminar. */
+function listaAjustes(persona) {
+    const lista = document.createElement('ul');
+    lista.className = 'ajustes';
+    persona.ajustes.forEach((ajuste) => {
+        const { signo } = AJUSTES[ajuste.operacion];
+        const fila = document.createElement('li');
+        fila.className = 'ajuste';
+
+        const fecha = document.createElement('span');
+        fecha.className = 'movimiento-fecha';
+        fecha.textContent = formatearFecha(ajuste.fecha);
+
+        const concepto = document.createElement('span');
+        concepto.className = 'movimiento-concepto';
+        concepto.textContent = ajuste.concepto;
+
+        const monto = document.createElement('span');
+        monto.className = 'persona-monto';
+        monto.textContent = `${signo} ${plata(ajuste.monto)}`;
+
+        const editar = document.createElement('button');
+        editar.type = 'button';
+        editar.className = 'boton-ajuste';
+        editar.textContent = 'Editar';
+        editar.setAttribute('aria-label', `Editar ${ajuste.concepto}`);
+        editar.addEventListener('click', () => abrirModalEditarAjuste(persona, ajuste));
+
+        const eliminar = document.createElement('button');
+        eliminar.type = 'button';
+        eliminar.className = 'boton-eliminar';
+        eliminar.textContent = '✕';
+        eliminar.title = `Eliminar ${ajuste.concepto}`;
+        eliminar.addEventListener('click', () => {
+            eliminar.disabled = true;
+            cambiar('DELETE', `/ajustes/${ajuste.id}`);
+        });
+
+        fila.append(fecha, concepto, monto, editar, eliminar);
+        lista.appendChild(fila);
+    });
+    return lista;
 }
 
 function renderizarDeudas() {
@@ -145,8 +195,18 @@ function renderizarDeudas() {
         if (deuda.meIncluyo) {
             partes.push(`tu parte ${plata(deuda.miParte)}`);
         }
+        if (deuda.fechaPago) {
+            partes.push(`pago estimado ${formatearFecha(deuda.fechaPago)}`);
+        }
         resumen.textContent = partes.join(' · ');
         cabecera.appendChild(resumen);
+
+        const editar = document.createElement('button');
+        editar.type = 'button';
+        editar.className = 'boton-ajuste';
+        editar.textContent = 'Editar deuda';
+        editar.addEventListener('click', () => abrirModalDeuda(deuda));
+        cabecera.appendChild(editar);
 
         const eliminar = document.createElement('button');
         eliminar.type = 'button';
@@ -186,8 +246,8 @@ function renderizarDeudas() {
             marca.appendChild(nombre);
 
             if (!persona.pagado) {
-                fila.appendChild(botonAjuste(persona, 'SUMAR'));
-                fila.appendChild(botonAjuste(persona, 'RESTAR'));
+                fila.appendChild(botonAjuste(deuda, persona, 'SUMAR'));
+                fila.appendChild(botonAjuste(deuda, persona, 'RESTAR'));
             }
 
             if (persona.debe !== deuda.porPersona) {
@@ -203,6 +263,9 @@ function renderizarDeudas() {
             fila.appendChild(valor);
 
             personas.appendChild(fila);
+            if (persona.ajustes.length > 0) {
+                personas.appendChild(listaAjustes(persona));
+            }
         });
 
         if (deuda.meIncluyo) {
@@ -365,6 +428,8 @@ function renderizarFondos() {
 let tipoEnCreacion = null;
 let fondoDelMovimiento = null;
 let personasNuevaDeuda = [];
+let deudaEnEdicion = null;
+/** Lo que hará la ventana de sumar y restar al guardar: { ruta, metodo, operacion }. */
 let ajusteEnCurso = null;
 
 function abrirModalFondo(tipo) {
@@ -390,17 +455,38 @@ function abrirModalMovimiento(fondo) {
     el('movimiento-concepto').focus();
 }
 
-function abrirModalAjuste(persona, operacion) {
+function abrirModalAjuste(deuda, persona, operacion) {
+    ajusteEnCurso = { ruta: `/personas/${persona.id}/ajustes`, metodo: 'POST', operacion };
+    prepararModalAjuste(persona, operacion, AJUSTES[operacion].titulo, AJUSTES[operacion].guardar);
+    el('ajuste-fecha').value = fechaIsoDeHoy();
+    el('ajuste-concepto').value = '';
+    el('ajuste-monto').value = '';
+    el('ajuste-fecha-pago').value = deuda.fechaPago || '';
+    el('campo-ajuste-fecha-pago').hidden = false;
+    el('ajuste-monto').focus();
+}
+
+/** La fecha estimada de pago es de la deuda, no de cada movimiento: se cambia en "Editar deuda". */
+function abrirModalEditarAjuste(persona, ajuste) {
+    ajusteEnCurso = { ruta: `/ajustes/${ajuste.id}`, metodo: 'PUT', operacion: ajuste.operacion };
+    prepararModalAjuste(persona, ajuste.operacion, AJUSTES[ajuste.operacion].editar, 'Guardar');
+    el('ajuste-fecha').value = ajuste.fecha;
+    el('ajuste-concepto').value = ajuste.concepto;
+    el('ajuste-monto').value = ajuste.monto;
+    el('ajuste-fecha-pago').value = '';
+    el('campo-ajuste-fecha-pago').hidden = true;
+    el('ajuste-concepto').focus();
+}
+
+function prepararModalAjuste(persona, operacion, titulo, guardar) {
     const textos = AJUSTES[operacion];
-    ajusteEnCurso = { persona, operacion };
-    el('titulo-modal-ajuste').textContent = `${textos.titulo} ${persona.nombre}`;
+    el('titulo-modal-ajuste').textContent = `${titulo} ${persona.nombre}`;
     el('ajuste-debe').textContent = `Hoy te debe ${plata(persona.debe)}.`;
     el('etiqueta-ajuste').textContent = textos.etiqueta;
-    el('guardar-ajuste').textContent = textos.guardar;
-    el('ajuste-monto').value = '';
+    el('ajuste-concepto').placeholder = textos.nombre;
+    el('guardar-ajuste').textContent = guardar;
     el('error-ajuste').hidden = true;
     abrirModal('modal-ajuste');
-    el('ajuste-monto').focus();
 }
 
 function renderizarPersonasNuevas() {
@@ -422,14 +508,29 @@ function renderizarPersonasNuevas() {
     });
 }
 
-function abrirModalDeuda() {
+/** Sin deuda crea una; con deuda la edita: cambia los nombres, pero no agrega ni quita personas. */
+function abrirModalDeuda(deuda = null) {
+    deudaEnEdicion = deuda;
     personasNuevaDeuda = [];
-    el('deuda-fecha').value = fechaIsoDeHoy();
-    el('deuda-monto').value = '';
+    el('titulo-modal-deuda').textContent = deuda ? 'Editar deuda' : 'Nueva deuda a cobrar';
+    el('guardar-deuda').textContent = deuda ? 'Guardar' : 'Crear';
+    el('deuda-fecha').value = deuda ? deuda.fecha : fechaIsoDeHoy();
+    el('deuda-fecha-pago').value = (deuda && deuda.fechaPago) || '';
+    el('deuda-monto').value = deuda ? deuda.montoTotal : '';
     el('deuda-persona').value = '';
-    el('deuda-me-incluyo').checked = false;
+    el('deuda-me-incluyo').checked = Boolean(deuda && deuda.meIncluyo);
     el('error-deuda').hidden = true;
+    el('fila-agregar-persona').hidden = Boolean(deuda);
     renderizarPersonasNuevas();
+    el('nombres-deuda').replaceChildren(...(deuda ? deuda.personas : []).map((persona) => {
+        const campo = document.createElement('input');
+        campo.type = 'text';
+        campo.required = true;
+        campo.value = persona.nombre;
+        campo.dataset.persona = persona.id;
+        campo.setAttribute('aria-label', `Nombre de ${persona.nombre}`);
+        return campo;
+    }));
     abrirModal('modal-deuda');
     el('deuda-monto').focus();
 }
@@ -438,7 +539,7 @@ document.querySelectorAll('.tarjeta-crear[data-tipo]').forEach((tarjeta) => {
     tarjeta.addEventListener('click', () => abrirModalFondo(tarjeta.dataset.tipo));
 });
 
-el('crear-deuda').addEventListener('click', abrirModalDeuda);
+el('crear-deuda').addEventListener('click', () => abrirModalDeuda());
 
 el('agregar-persona').addEventListener('click', () => {
     const campo = el('deuda-persona');
@@ -490,14 +591,18 @@ el('form-movimiento').addEventListener('submit', async (evento) => {
 
 el('form-ajuste').addEventListener('submit', async (evento) => {
     evento.preventDefault();
-    const { persona, operacion } = ajusteEnCurso;
+    const { ruta, metodo, operacion } = ajusteEnCurso;
+    const fecha = el('ajuste-fecha').value;
     const monto = Number(el('ajuste-monto').value);
-    if (!(monto > 0)) {
-        el('error-ajuste').textContent = 'Escribe un monto mayor a cero.';
+    if (!fecha || !(monto > 0)) {
+        el('error-ajuste').textContent = 'Completa la fecha y un monto mayor a cero.';
         el('error-ajuste').hidden = false;
         return;
     }
-    await guardarVentana(el('form-ajuste'), `/personas/${persona.id}/ajustes`, { operacion, monto });
+    await guardarVentana(el('form-ajuste'), ruta, {
+        operacion, monto, fecha, concepto: el('ajuste-concepto').value.trim(),
+        fechaPago: el('ajuste-fecha-pago').value || null,
+    }, metodo);
 });
 
 el('form-deuda').addEventListener('submit', async (evento) => {
@@ -509,14 +614,24 @@ el('form-deuda').addEventListener('submit', async (evento) => {
         el('error-deuda').hidden = false;
         return;
     }
-    if (personasNuevaDeuda.length === 0) {
+    if (!deudaEnEdicion && personasNuevaDeuda.length === 0) {
         el('error-deuda').textContent = 'Agrega al menos una persona a cobrar.';
         el('error-deuda').hidden = false;
         return;
     }
     const cuerpo = {
-        fecha, montoTotal, meIncluyo: el('deuda-me-incluyo').checked, personas: personasNuevaDeuda,
+        fecha,
+        montoTotal,
+        meIncluyo: el('deuda-me-incluyo').checked,
+        fechaPago: el('deuda-fecha-pago').value || null,
+        personas: personasNuevaDeuda,
     };
+    if (deudaEnEdicion) {
+        cuerpo.personas = [...el('nombres-deuda').children]
+            .map((campo) => ({ id: Number(campo.dataset.persona), nombre: campo.value }));
+        await guardarVentana(el('form-deuda'), `/deudas/${deudaEnEdicion.id}`, cuerpo, 'PUT');
+        return;
+    }
     if (await guardarVentana(el('form-deuda'), '/deudas', cuerpo)) {
         mostrarPanel('situacion');
     }
